@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Felica Donut&Salad｜お問い合わせ完了ページ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Kaisei+Decol&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/hamburgers.css">
+    <link rel="shortcut icon" href="../favicon.png">
+    <link rel="apple-touch-icon" href="../touch-icon.png" sizes="192x192">
+</head>
+
+<body>
+    <header>
+        <h1><a href="#">Felica<span>Donut&Salad</span></a></h1>
+
+        <nav class="pc-nav">
+            <ul>
+                <li><a href="../index.html#news">News</a></li>
+                <li><a href="../index.html#about">About</a></li>
+                <li><a href="../index.html#item">Item</a></li>
+                <li><a href="../index.html#access">access</a></li>
+
+                <li><a href="#"><img src="../img/facebook-brands-solid-full.svg" alt=""></a></li>
+                <li><a href="#"><img src="../img/instagram-brands-solid-full.svg" alt=""></a></li>
+
+            </ul>
+        </nav> <!-- .pc-nav -->
+
+        <button class="hamburger hamburger--spring" id="ham-btn">
+            <span class="hamburger-box">
+                <span class="hamburger-inner"></span>
+            </span>
+        </button>
+
+    </header>
+
+
+    <nav id="sp-nav">
+        <ul>
+            <li><a href="../index.html#news">News</a></li>
+            <li><a href="../index.html#about">About</a></li>
+            <li><a href="../index.html#item">Item</a></li>
+            <li><a href="../index.html#access">access</a></li>
+
+            <li><a href="#"><img src="../img/facebook-brands-solid-full.svg" alt=""></a></li>
+            <li><a href="#"><img src="../img/instagram-brands-solid-full.svg" alt=""></a></li>
+
+        </ul>
+    </nav>
+
+
+    <main>
+        <section class="page-section" id="thanks">
+            <h2 data-ja="完了">Thanks</h2>
+            <p class="thanks-text">お問い合わせありがとうございました。<br>
+                ご登録いただいたメールアドレスに後日担当よりご連絡いたします。</p>
+            <a href="../" class="button-38">トップページに戻る</a>
+
+
+
+        </section> <!-- .page-section #news -->
+
+
+
+    </main>
+
+    <ul class="shop-list">
+        <li><a href="#">Alexander</a></li>
+        <li><a href="">Amber Hour</a></li>
+        <li><a href="">アウクセシア</a></li>
+        <li><a href="">Canvas & Cork</a></li>
+        <li><a href="">Grain & Green</a></li>
+        <li><a href="">Boulangerie Patisserie</a></li>
+    </ul> <!-- .shop-list -->
+
+
+    <footer>
+        <p class="footer-title">Felica Donut&Salad</p>
+        <p class="copy"><small>&copy; <span id="this-year"></span></small></p>
+    </footer>
+
+
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    
+
+    <script>
+        $(function () {
+
+
+            //西暦を取得
+            const fullYear = new Date().getFullYear();
+            console.log(fullYear);
+
+            if (fullYear >= 2027) {
+                document.getElementById('this-year').textContent = `2026 - ${fullYear}`;
+            } else {
+                document.getElementById('this-year').textContent = `2026`;
+            }
+
+
+            //ハンバーガーボタン
+            //#ham-btnをon.clickしたら
+            $('#ham-btn').on('click', function () {
+                //thisに.is-activeをtoggleClassする
+                $(this).toggleClass('is-active');
+                $('#sp-nav').fadeToggle(300);
+            });
+
+
+            //#sp-nav a をクリックしたら
+            $('#sp-nav a').on('click', function () {
+                //#sp-navをひっこめる
+                $('#sp-nav').fadeOut(300);
+                //ハンバーガーボタンを三本線に戻す
+                $('#ham-btn').removeClass('is-active');
+            });
+
+            // to here today
+
+
+
+        });
+    </script>
+</body>
+
+</html>
