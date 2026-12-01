@@ -1,0 +1,818 @@
+@charset "UTF-8";
+html {
+  box-sizing: border-box;
+  -webkit-text-size-adjust: 100%;
+}
+
+*,
+:after,
+:before {
+  background-repeat: no-repeat;
+  box-sizing: inherit;
+}
+
+:after,
+:before {
+  text-decoration: inherit;
+  vertical-align: inherit;
+}
+
+* {
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+audio:not([controls]) {
+  display: none;
+  height: 0;
+}
+
+hr {
+  overflow: visible;
+}
+
+article,
+aside,
+details,
+figcaption,
+figure,
+footer,
+header,
+main,
+menu,
+nav,
+section,
+summary {
+  display: block;
+}
+
+summary {
+  display: list-item;
+}
+
+small {
+  font-size: 80%;
+}
+
+[hidden],
+template {
+  display: none;
+}
+
+abbr[title] {
+  border-bottom: 1px dotted;
+  text-decoration: none;
+}
+
+a {
+  background-color: transparent;
+  -webkit-text-decoration-skip: objects;
+}
+
+a:active,
+a:hover {
+  outline-width: 0;
+}
+
+code,
+kbd,
+pre,
+samp {
+  font-family: monospace, monospace;
+}
+
+b,
+strong {
+  font-weight: bolder;
+}
+
+dfn {
+  font-style: italic;
+}
+
+mark {
+  background-color: #ff0;
+  color: #000;
+}
+
+sub,
+sup {
+  font-size: 75%;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+
+sub {
+  bottom: -0.25em;
+}
+
+sup {
+  top: -0.5em;
+}
+
+input {
+  border-radius: 0;
+}
+
+[role=button],
+[type=button],
+[type=reset],
+[type=submit],
+button {
+  cursor: pointer;
+}
+
+[disabled] {
+  cursor: default;
+}
+
+[type=number] {
+  width: auto;
+}
+
+[type=search][type=search]::-webkit-search-cancel-button,
+[type=search]::-webkit-search-decoration {
+  -webkit-appearance: none;
+}
+
+textarea {
+  overflow: auto;
+  resize: vertical;
+}
+
+button,
+input,
+optgroup,
+select,
+textarea {
+  font: inherit;
+}
+
+optgroup {
+  font-weight: 700;
+}
+
+button {
+  overflow: visible;
+}
+
+[type=button]::-moz-focus-inner,
+[type=reset]::-moz-focus-inner,
+[type=submit]::-moz-focus-inner,
+button::-moz-focus-inner {
+  border-style: 0;
+  padding: 0;
+}
+
+[type=button]::-moz-focus-inner,
+[type=reset]::-moz-focus-inner,
+[type=submit]::-moz-focus-inner,
+button:-moz-focusring {
+  outline: 1px dotted;
+}
+
+[type=reset],
+[type=submit],
+button,
+html [type=button] button,
+select {
+  text-transform: none;
+}
+
+button,
+input,
+select,
+textarea {
+  background-color: transparent;
+  border-style: none;
+  color: inherit;
+}
+
+select::-ms-expand {
+  display: none;
+}
+
+select::-ms-value {
+  color: currentColor;
+}
+
+legend {
+  border: 0;
+  color: inherit;
+  display: table;
+  max-width: 100%;
+  white-space: normal;
+}
+
+::-webkit-file-upload-button {
+  -webkit-appearance: button;
+  font: inherit;
+}
+
+[type=search] img {
+  border-style: none;
+  vertical-align: bottom;
+}
+
+progress {
+  vertical-align: baseline;
+}
+
+svg:not(:root) {
+  overflow: hidden;
+}
+
+audio,
+canvas,
+progress,
+video {
+  display: inline-block;
+}
+
+@media screen {
+  [hidden~=screen] {
+    display: inherit;
+  }
+  [hidden~=screen]:not(:active):not(:focus):not(:target) {
+    position: absolute !important;
+    clip: rect(0 0 0 0) !important;
+  }
+}
+[aria-busy=true] {
+  cursor: progress;
+}
+
+[aria-controls] {
+  cursor: pointer;
+}
+
+[aria-disabled] {
+  cursor: default;
+}
+
+::-moz-selection {
+  background-color: #b3d4fc;
+  color: #000;
+  text-shadow: none;
+}
+
+::selection {
+  background-color: #b3d4fc;
+  color: #000;
+  text-shadow: none;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+a {
+  text-decoration: none;
+}
+
+img {
+  max-width: 100%;
+  vertical-align: bottom;
+}
+
+/* * {
+  border: 1px solid #e11616;
+} */
+
+body {
+  background-color: #F4EDE1;
+  font-family: "Noto Sans JP", sans-serif;
+}
+
+/* ___________ */
+/* 共通設定 */
+/* __________ */
+.bg > section,
+section:not(:first-of-type) {
+  /* 下記はミニマム関数。上の二行を一行にまとめた記述の仕方 */
+  width: min(90%, 1080px);
+  margin: 0 auto 80px;
+}
+.bg > section h2,
+section:not(:first-of-type) h2 {
+  font-size: 28px;
+  text-align: center;
+  margin-bottom: 50px;
+  color: #5D3D22;
+}
+.bg > section h2::before,
+section:not(:first-of-type) h2::before {
+  /* content: '';は各セクションで内容を指定するのでここでは書かなくてOK */
+  display: block;
+  font-size: 0.7em;
+  margin-bottom: 10px;
+  font-family: "Ruwudu", serif;
+}
+
+p {
+  line-height: 1.7;
+  letter-spacing: 0.07em;
+}
+
+/* _________________ */
+/* ヘッダー */
+/* _________________ */
+header {
+  width: 100%;
+  padding: 30px 0;
+  background-color: #8B9870;
+}
+header .header_wrapper {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+@media (width < 940px) {
+  header .header_wrapper {
+    flex-direction: column;
+    gap: 8px 0;
+  }
+}
+header .header_wrapper a h1 {
+  color: #fff;
+  display: flex;
+  align-items: center;
+}
+header .header_wrapper a h1::before {
+  content: "";
+  background-image: url(../img/icon_logo.svg);
+  background-repeat: no-repeat;
+  background-size: contain;
+  display: inline-block;
+  width: 36px;
+  aspect-ratio: 1/1;
+  margin-right: 6px;
+}
+header .header_wrapper nav ul {
+  display: flex;
+  gap: 0 30px;
+}
+header .header_wrapper nav ul li a {
+  color: #fff;
+  transition: all 0.3s ease;
+}
+header .header_wrapper nav ul li a:hover {
+  text-decoration: underline;
+}
+
+/* ____________ */
+/* ヒーロービジュアル */
+/* ____________________ */
+.hero_visual {
+  width: 100%;
+  height: 70vh;
+  position: relative;
+  margin-bottom: 80px;
+}
+.hero_visual h2 {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 20%;
+  margin: auto;
+  height: fit-content;
+  font-size: clamp(2.688rem, 1.844rem + 3.38vw, 4.375rem);
+  color: #fff;
+  text-shadow: 0 0 16px rgba(0, 0, 0, 0.4);
+  z-index: 10;
+  font-family: "Noto Serif JP", serif;
+}
+.hero_visual img {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.8s ease;
+}
+.hero_visual img.is_fadeout {
+  opacity: 0;
+}
+
+/* ___________________________________ */
+/* 犬と暮らす、犬と働く｜タブの切り替え */
+/* _______________________________________ */
+.about_dog h2::before {
+  content: "about dogs";
+}
+.about_dog > p {
+  text-align: center;
+  margin-bottom: 40px;
+}
+.about_dog .tab_wrapper {
+  display: flex;
+  margin-bottom: 10px;
+  position: relative;
+  max-width: 700px;
+}
+.about_dog .tab_wrapper .tab {
+  width: 50%;
+  padding: 16px 0;
+  background-color: #fff;
+  border-radius: 10px 10px 0 0;
+  text-align: center;
+  color: #5D3D22;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.about_dog .tab_wrapper .tab::before {
+  content: "";
+  display: inline-block;
+  /* 幅と高さの指定を受け付けてもらうためのinline-block */
+  background-repeat: no-repeat;
+  background-size: contain;
+  width: 30px;
+  aspect-ratio: 1/1;
+  margin-right: 8px;
+}
+.about_dog .tab_wrapper .tab:nth-of-type(1)::before {
+  background-image: url(../img/icon_about_house_dogs.svg);
+}
+.about_dog .tab_wrapper .tab:nth-of-type(2)::before {
+  background-image: url(../img/icon_about_working_dogs.svg);
+}
+.about_dog .tab_wrapper .tab.current {
+  background-color: #8B9870;
+  color: #fff;
+}
+.about_dog .tab_wrapper .tab.current:nth-of-type(1)::before {
+  background-image: url(../img/icon_about_house_dogs_current.svg);
+}
+.about_dog .tab_wrapper .tab.current:nth-of-type(2)::before {
+  background-image: url(../img/icon_about_working_dogs_current.svg);
+}
+.about_dog .tab_wrapper .tab_line {
+  width: 50%;
+  height: 10px;
+  background-color: #FFB63F;
+  position: absolute;
+  left: 0;
+  bottom: -10px;
+  transition: transform 0.5s ease;
+}
+.about_dog .tab_content {
+  width: 100%;
+  height: 340px;
+  display: flex;
+  background-color: #fff;
+  display: none;
+}
+@media (width < 700px) {
+  .about_dog .tab_content {
+    flex-direction: column;
+    height: auto;
+  }
+}
+.about_dog .tab_content .tab_content_inner,
+.about_dog .tab_content img {
+  width: 50%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (width < 700px) {
+  .about_dog .tab_content .tab_content_inner,
+  .about_dog .tab_content img {
+    width: 100%;
+  }
+}
+.about_dog .tab_content .tab_content_inner {
+  padding: 40px;
+}
+.about_dog .tab_content .tab_content_inner h3 {
+  font-size: 26px;
+  margin-bottom: 16px;
+  font-family: "Noto Serif JP", serif;
+}
+.about_dog .tab_content.show {
+  display: flex;
+}
+
+/* ______________ */
+/* 犬と学ぶ大切なこと｜時間差フェードアップ */
+/* _______________ */
+.about_important {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(100px);
+  transition: all 0.3s ease;
+}
+.about_important > h2::before {
+  content: "Lessons from dogs";
+}
+.about_important > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 60px 40px;
+}
+.about_important > ul > li {
+  background-color: #fff;
+  border-radius: 10px;
+  padding: 32px 16px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(100px);
+  transition: all 0.3s ease;
+}
+.about_important > ul > li > h3 {
+  font-family: "Noto Serif JP", serif;
+  color: #8B9870;
+  text-align: center;
+  margin-bottom: 24px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.about_important > ul > li > h3::before {
+  content: "";
+  display: inline-block;
+  background-image: url(../img/icon_about_important_01.svg);
+  background-repeat: no-repeat;
+  background-size: contain;
+  width: 50px;
+  aspect-ratio: 1/1;
+  margin-right: 8px;
+}
+.about_important > ul > li:nth-of-type(1) > h3::before {
+  background-image: url(../img/icon_about_important_01.svg);
+}
+.about_important > ul > li:nth-of-type(2) > h3::before {
+  background-image: url(../img/icon_about_important_02.svg);
+}
+.about_important > ul > li:nth-of-type(3) > h3::before {
+  background-image: url(../img/icon_about_important_03.svg);
+}
+.about_important > ul > li > img {
+  width: 100%;
+  /* 念のため */
+  height: 200px;
+  object-fit: cover;
+  margin-bottom: 12px;
+}
+.about_important > ul > li > p {
+  margin: 0 16px;
+}
+.about_important.fadeUp {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+.about_important.fadeUp ul li {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+.about_important.fadeUp ul li:nth-of-type(1) {
+  transition-delay: 0.6s;
+}
+.about_important.fadeUp ul li:nth-of-type(2) {
+  transition-delay: 0.7s;
+}
+.about_important.fadeUp ul li:nth-of-type(3) {
+  transition-delay: 0.8s;
+}
+
+/* _____________ */
+/* 様々な場所で活躍する犬たち｜ギャラリー */
+/* _____________ */
+section.gallery {
+  width: min(90%, 800px);
+}
+section.gallery > h2::before {
+  content: "Gallery";
+}
+section.gallery > p {
+  margin-bottom: 24px;
+}
+section.gallery .gallery_main_image {
+  width: 100%;
+  height: 440px;
+  position: relative;
+}
+section.gallery .gallery_main_image > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+section.gallery .gallery_main_image .pre_btn,
+section.gallery .gallery_main_image .next_btn {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  margin: auto;
+  width: 60px;
+  height: 60px;
+  background-color: #8B9870;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+section.gallery .gallery_main_image .pre_btn > .arrow,
+section.gallery .gallery_main_image .next_btn > .arrow {
+  display: block;
+  width: 20%;
+  height: 20%;
+  border-top: 3px solid #fff;
+  border-right: 3px solid #fff;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+section.gallery .gallery_main_image .pre_btn:active,
+section.gallery .gallery_main_image .next_btn:active {
+  transform: scale(0.8);
+}
+section.gallery .gallery_main_image .pre_btn {
+  left: -30px;
+}
+section.gallery .gallery_main_image .pre_btn .arrow {
+  transform: rotate(-135deg);
+  left: 4px;
+}
+section.gallery .gallery_main_image .next_btn {
+  right: -30px;
+}
+section.gallery .gallery_main_image .next_btn .arrow {
+  transform: rotate(45deg);
+  right: 4px;
+}
+section.gallery .gallery_thumbs {
+  display: flex;
+}
+section.gallery .gallery_thumbs > li {
+  width: 20%;
+  aspect-ratio: 1/1;
+}
+section.gallery .gallery_thumbs > li.current {
+  opacity: 0.5;
+}
+section.gallery .gallery_thumbs > li > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 0.3s ease;
+  cursor: pointer;
+}
+section.gallery .gallery_thumbs > li > img:hover {
+  opacity: 0.8;
+}
+
+/* ___________________ */
+/* よくあるご質問｜アコーディオンメニュー */
+/* ___________________ */
+section.faq {
+  margin-bottom: 250px;
+}
+section.faq > h2::before {
+  content: "FAQ";
+}
+section.faq > ul > li {
+  margin-bottom: 30px;
+}
+section.faq > ul > li > .ques_text {
+  display: flex;
+  align-items: center;
+  background-color: #fff;
+  border-radius: 10px;
+  padding: 12px;
+  cursor: pointer;
+}
+@media (width < 560px) {
+  section.faq > ul > li > .ques_text {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+section.faq > ul > li > .ques_text > dt {
+  width: 2rem;
+}
+section.faq > ul > li > .ques_text > dd {
+  flex: 1;
+  /* 余ったスペースをい全て割り当てるという記述 */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+@media (width < 560px) {
+  section.faq > ul > li > .ques_text > dd {
+    width: 100%;
+  }
+}
+section.faq > ul > li > .ques_text > dd > p {
+  padding-left: 10px;
+  /* ques_textに対してgapで間を空けると今回の場合はちょうど100%になるように割り振ったdtとddがあふれてしまうのでpaddingを使っている */
+}
+section.faq > ul > li > .ques_text > dd > span {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  position: relative;
+}
+section.faq > ul > li > .ques_text > dd > span::before, section.faq > ul > li > .ques_text > dd > span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 100%;
+  height: 4px;
+  background-color: #5D3D22;
+}
+section.faq > ul > li > .ques_text > dd > span::after {
+  transform: rotate(90deg);
+  transition: transform 0.3s ease;
+}
+section.faq > ul > li > .ques_text > dd > span.spin::after {
+  transform: rotate(0);
+}
+section.faq > ul > li .ans_text {
+  display: flex;
+  padding-left: 56px;
+  padding-right: 40px;
+  height: 0;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+section.faq > ul > li .ans_text > dt {
+  width: 2rem;
+}
+section.faq > ul > li .ans_text > dd {
+  flex: 1;
+}
+section.faq > ul > li .ans_text > dd > p {
+  text-align: justify;
+  text-align-last: left;
+}
+section.faq > ul > li .ans_text {
+  /* _________試走記述 */
+  /* ______________________ */
+}
+
+/* _________________ */
+/* フッターデコ */
+/* _________________ */
+.footer_deco {
+  width: 100%;
+  transform: translateY(2px);
+}
+.footer_deco > img {
+  object-fit: cover;
+  width: 100%;
+  /* ここでheight: 100%;も入れると歪む */
+}
+.footer_deco > .footer_doco_wrapper {
+  max-width: 1080px;
+  width: 90%;
+  margin: 0 auto;
+  position: relative;
+}
+.footer_deco > .footer_doco_wrapper > .doco_left {
+  position: absolute;
+  top: -132px;
+  left: -60px;
+}
+.footer_deco > .footer_doco_wrapper > .doco_right {
+  position: absolute;
+  top: -260px;
+  right: -150px;
+}
+.footer_deco > .footer_doco_wrapper > .doco_right > img {
+  transform: scale(0.8);
+}
+
+footer {
+  background-color: #91A858;
+  padding: 50px 0 20px;
+}
+footer > nav {
+  margin-bottom: 16px;
+}
+footer > nav > ul {
+  display: flex;
+  justify-content: center;
+}
+footer > nav > ul > li {
+  border-right: 1px solid #fff;
+  padding: 4px 24px;
+}
+footer > nav > ul > li:last-of-type {
+  border-right: none;
+}
+footer > nav > ul > li > a {
+  color: #fff;
+}
+footer > nav > ul > li > a:hover {
+  text-decoration: underline 2px;
+  text-underline-offset: 8px;
+}
+footer > p {
+  text-align: center;
+  color: #fff;
+}/*# sourceMappingURL=style.css.map */

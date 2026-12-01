@@ -1,0 +1,713 @@
+@use "reset";
+
+@use "config";
+
+* {
+    border: 1px solid #e11616;
+}
+
+body {
+    background-color: config.$color_main_bg;
+    font-family: config.$font_jp_san_serif;
+
+}
+
+/* ___________ */
+/* 共通設定 */
+/* __________ */
+
+
+.bg>section,
+section:not(:first-of-type) {
+    // max-width: config.$width_main;
+    // width: 90%;
+    /* 下記はミニマム関数。上の二行を一行にまとめた記述の仕方 */
+    width: min(90%, config.$width_main);
+    margin: 0 auto config.$margin_bottom;
+
+    h2 {
+        font-size: 28px;
+        text-align: center;
+        margin-bottom: 50px;
+        color: config.$color_heading;
+
+
+        &::before {
+            /* content: '';は各セクションで内容を指定するのでここでは書かなくてOK */
+            display: block;
+            font-size: 0.7em;
+            margin-bottom: 10px;
+            font-family: config.$font_en;
+        }
+    }
+}
+
+p {
+    line-height: 1.7;
+    letter-spacing: .07em;
+}
+
+
+
+
+/* _________________ */
+/* ヘッダー */
+/* _________________ */
+
+header {
+    width: 100%;
+    padding: 30px 0;
+    background-color: config.$color_bg_green;
+
+
+    .header_wrapper {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        max-width: config.$width_main;
+        margin: 0 auto;
+
+        @include config.bp940() {
+            flex-direction: column;
+            gap: 8px 0;
+        }
+
+        a h1 {
+            color: #fff;
+            display: flex;
+            align-items: center;
+
+            &::before {
+                content: '';
+                background-image: url(../img/icon_logo.svg);
+                background-repeat: no-repeat;
+                background-size: contain;
+                display: inline-block;
+                width: 36px;
+                aspect-ratio: 1/1;
+                margin-right: 6px;
+            }
+        }
+
+        nav ul {
+            display: flex;
+            gap: 0 30px;
+
+            li a {
+                color: #fff;
+                transition: all 0.3s ease;
+
+                &:hover {
+                    text-decoration: underline;
+                }
+            }
+        }
+    }
+}
+
+
+/* ____________ */
+/* ヒーロービジュアル */
+/* ____________________ */
+
+.hero_visual {
+    width: 100%;
+    height: 70vh;
+    position: relative;
+    margin-bottom: config.$margin_bottom;
+
+    h2 {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 20%;
+        margin: auto;
+        height: fit-content;
+        // background-color: #fff;
+        font-size: clamp(2.688rem, 1.844rem + 3.38vw, 4.375rem);
+        color: #fff;
+        text-shadow: 0 0 16px rgba(0, 0, 0, 0.4);
+        z-index: 10;
+        font-family: config.$font_jp_serif
+    }
+
+    img {
+        object-fit: cover;
+        width: 100%;
+        height: 100%;
+        transition: opacity 0.8s ease;
+
+        &.is_fadeout {
+            opacity: 0;
+
+        }
+    }
+}
+
+
+/* ___________________________________ */
+/* 犬と暮らす、犬と働く｜タブの切り替え */
+/* _______________________________________ */
+
+.about_dog {
+
+    h2 {
+
+        &::before {
+            content: 'about dogs';
+
+        }
+    }
+
+    >p {
+        text-align: center;
+        margin-bottom: 40px;
+    }
+
+    .tab_wrapper {
+        display: flex;
+        margin-bottom: 10px;
+        position: relative;
+        max-width: 700px;
+    
+
+        .tab {
+            width: 50%;
+            padding: 16px 0;
+            background-color: #fff;
+            border-radius: 10px 10px 0 0;
+            text-align: center;
+            color: config.$color_heading;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+
+            //共通(background-imageで画像を表示)
+            &::before {
+                content: '';
+                display: inline-block;
+                /* 幅と高さの指定を受け付けてもらうためのinline-block */
+
+                background-repeat: no-repeat;
+                background-size: contain;
+
+                width: 30px;
+                aspect-ratio: 1/1;
+                margin-right: 8px;
+            }
+
+            &:nth-of-type(1)::before {
+                background-image: url(../img/icon_about_house_dogs.svg);
+            }
+
+            &:nth-of-type(2)::before {
+                background-image: url(../img/icon_about_working_dogs.svg);
+            }
+
+            //個別(何の画像を表示するのか)
+
+            &.current {
+                background-color: config.$color_bg_green;
+                color: #fff;
+            }
+
+            &.current:nth-of-type(1)::before {
+                background-image: url(../img/icon_about_house_dogs_current.svg);
+            }
+
+            &.current:nth-of-type(2)::before {
+                background-image: url(../img/icon_about_working_dogs_current.svg);
+            }
+        }
+
+        .tab_line {
+            width: 50%;
+            height: 10px;
+            background-color: #FFB63F;
+            position: absolute;
+            left: 0;
+            bottom: -10px;
+            transition: transform .5s ease;
+
+
+
+        }
+    }
+
+    .tab_content {
+        width: 100%;
+        height: 340px;
+        display: flex;
+        background-color: #fff;
+        display: none;
+
+        @include config.bp700() {
+            flex-direction: column;
+            height: auto;
+        }
+
+
+        .tab_content_inner,
+        img {
+            width: 50%;
+            height: 100%;
+            object-fit: cover;
+
+            @include config.bp700() {
+                width: 100%;
+            }
+        }
+
+        .tab_content_inner {
+            padding: 40px;
+
+            h3 {
+                font-size: 26px;
+                margin-bottom: 16px;
+                font-family: config.$font_jp_serif;
+            }
+        }
+
+        &.show {
+            display: flex;
+        }
+    }
+
+}
+
+
+/* ______________ */
+/* 犬と学ぶ大切なこと｜時間差フェードアップ */
+/* _______________ */
+
+.about_important {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(100px);
+    transition: all .3s ease;
+
+    >h2 {
+        &::before {
+            content: 'Lessons from dogs';
+        }
+    }
+
+    >ul {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 60px 40px;
+
+        >li {
+            background-color: #fff;
+            border-radius: 10px;
+            padding: 32px 16px;
+
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(100px);
+            transition: all .3s ease;
+
+            >h3 {
+                font-family: config.$font_jp_serif;
+                color: config.$color_bg_green;
+                text-align: center;
+                margin-bottom: 24px;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+
+
+
+                &::before {
+                    content: '';
+                    display: inline-block;
+                    background-image: url(../img/icon_about_important_01.svg);
+                    background-repeat: no-repeat;
+                    background-size: contain;
+                    width: 50px;
+                    aspect-ratio: 1/1;
+                    margin-right: 8px;
+                }
+
+            }
+
+            &:nth-of-type(1)>h3::before {
+                background-image: url(../img/icon_about_important_01.svg);
+            }
+
+            &:nth-of-type(2)>h3::before {
+                background-image: url(../img/icon_about_important_02.svg);
+            }
+
+            &:nth-of-type(3)>h3::before {
+                background-image: url(../img/icon_about_important_03.svg);
+            }
+
+            >img {
+                width: 100%;
+                /* 念のため */
+                height: 200px;
+                object-fit: cover;
+                margin-bottom: 12px;
+            }
+
+            >p {
+                margin: 0 16px;
+            }
+        }
+    }
+
+
+    &.fadeUp {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+
+        ul {
+
+            li {
+                opacity: 1;
+                visibility: visible;
+                transform: translateY(0);
+
+                &:nth-of-type(1) {
+                    transition-delay: 0.6s;
+                }
+
+                &:nth-of-type(2) {
+                    transition-delay: 0.7s;
+                }
+
+                &:nth-of-type(3) {
+                    transition-delay: 0.8s;
+                }
+            }
+        }
+    }
+}
+
+/* _____________ */
+/* 様々な場所で活躍する犬たち｜ギャラリー */
+/* _____________ */
+
+
+section.gallery {
+    // max-width: 800px;
+    // width: 90%;
+    width: min(90%, 800px);
+
+    >h2 {
+        &::before {
+            content: 'Gallery';
+        }
+    }
+
+    >p {
+        margin-bottom: 24px;
+    }
+
+    .gallery_main_image {
+        width: 100%;
+        height: 440px;
+
+        position: relative;
+
+        >img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+
+
+        }
+
+        .pre_btn,
+        .next_btn {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            margin: auto;
+            width: 60px;
+            height: 60px;
+            background-color: config.$color_bg_green;
+            border-radius: 50%;
+            cursor: pointer;
+
+            transition: transform 0.2s ease;
+
+            >.arrow {
+                display: block;
+                width: 20%;
+                height: 20%;
+                border-top: 3px solid #fff;
+                border-right: 3px solid #fff;
+
+                position: absolute;
+                inset: 0;
+                margin: auto;
+
+
+
+            }
+
+            &:active {
+                transform: scale(0.8);
+            }
+
+        }
+
+        .pre_btn {
+            left: -30px;
+
+            .arrow {
+                transform: rotate(-135deg);
+                left: 4px;
+
+            }
+        }
+
+        .next_btn {
+            right: -30px;
+
+            .arrow {
+                transform: rotate(45deg);
+                right: 4px;
+            }
+
+        }
+
+    }
+
+    .gallery_thumbs {
+        display: flex;
+
+        >li {
+            width: calc(100% / 5);
+            aspect-ratio: 1/1;
+
+            &.current {
+                opacity: 0.5;
+            }
+
+
+            >img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                transition: opacity 0.3s ease;
+                cursor: pointer;
+
+                &:hover {
+                    opacity: 0.8;
+                }
+
+
+            }
+        }
+    }
+}
+
+
+/* ___________________ */
+/* よくあるご質問｜アコーディオンメニュー */
+/* ___________________ */
+
+section.faq {
+    margin-bottom: 250px;
+
+    >h2 {
+        &::before {
+            content: 'FAQ';
+        }
+    }
+
+
+    >ul {
+
+        >li {
+            margin-bottom: 30px;
+
+            >.ques_text {
+                display: flex;
+                align-items: center;
+                background-color: #fff;
+                border-radius: 10px;
+                padding: 12px;
+                cursor: pointer;
+
+                @include config.bp560() {
+                    flex-direction: column;
+                    align-items: flex-start;
+                }
+
+                >dt {
+                    width: 2rem;
+                }
+
+                >dd {
+                    flex: 1;
+                    /* 余ったスペースをい全て割り当てるという記述 */
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+
+                     @include config.bp560() {
+                        width: 100%;
+                }
+
+
+                    >p {
+                        padding-left: 10px;
+                        /* ques_textに対してgapで間を空けると今回の場合はちょうど100%になるように割り振ったdtとddがあふれてしまうのでpaddingを使っている */
+                    }
+
+
+                    >span {
+                        display: inline-block;
+                        width: 20px;
+                        height: 20px;
+                        position: relative;
+
+
+                        &::before,
+                        &::after {
+                            content: '';
+                            position: absolute;
+                            inset: 0;
+                            margin: auto;
+                            width: 100%;
+                            height: 4px;
+                            background-color: config.$color_heading;
+                        }
+
+
+                        &::after {
+                            transform: rotate(90deg);
+                            transition: transform 0.3s ease;
+                        }
+
+                        &.spin::after {
+                            transform: rotate(0);
+                        }
+                    }
+                }
+            }
+
+            .ans_text {
+                display: flex;
+                padding-left: 56px;
+                padding-right: 40px;
+                height: 0;
+                overflow: hidden;
+                transition: all 0.3s ease;
+
+                >dt {
+                    width: 2rem;
+                }
+
+                >dd {
+                    flex: 1;
+
+                    >p {
+                        text-align: justify;
+                        text-align-last: left;
+                    }
+                }
+
+                /* _________試走記述 */
+                // &.ans_ver {
+                //     height: auto;
+                //     overflow: visible;
+
+                // }
+
+                /* ______________________ */
+            }
+
+        }
+
+    }
+
+
+}
+
+/* _________________ */
+/* フッターデコ */
+/* _________________ */
+
+.footer_deco {
+    width: 100%;
+    transform: translateY(2px);
+
+    >img {
+        object-fit: cover;
+        width: 100%;
+        /* ここでheight: 100%;も入れると歪む */
+    }
+
+    >.footer_doco_wrapper {
+        max-width: config.$width_main;
+        width: 90%;
+        margin: 0 auto;
+        position: relative;
+
+        >.doco_left {
+            position: absolute;
+            top: -132px;
+            left: -60px;
+        }
+
+        >.doco_right {
+            position: absolute;
+            top: -260px;
+            right: -150px;
+
+            >img {
+                transform: scale(0.8);
+            }
+
+        }
+    }
+}
+
+
+footer {
+    background-color: config.$color_bg_footer;
+    padding: 50px 0 20px;
+
+
+    >nav {
+        margin-bottom: 16px;
+
+        >ul {
+            display: flex;
+            justify-content: center;
+
+            >li {
+                border-right: 1px solid #fff;
+                padding: 4px 24px;
+
+
+                &:last-of-type {
+                    border-right: none;
+                }
+
+                >a {
+                    color: #fff;
+
+                    &:hover {
+                        text-decoration: underline 2px;
+                        text-underline-offset: 8px;
+                    }
+                }
+            }
+        }
+    }
+
+
+    >p {
+        text-align: center;
+        color: #fff;
+    }
+}

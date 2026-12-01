@@ -1,0 +1,42 @@
+//_____________________
+//カスタムプロパティ
+//_____________________
+
+$color_main_bg: #F4EDE1;
+$color_bg_green: #8B9870;
+$color_bg_light_green: #EAE8D3;
+$color_heading: #5D3D22;
+$color_bg_footer: #91A858;
+
+$width_main: 1080px;
+$margin_bottom: 80px;
+
+$font_jp_serif: "Noto Serif JP", serif;
+$font_jp_san_serif: "Noto Sans JP", sans-serif;
+$font_en: "Ruwudu", serif;
+
+//ブレイクポイント
+$bp_width_940: 940px;
+$bp_width_700: 700px;
+$bp_width_560: 560px;
+
+//関数
+@mixin bp940() {
+    @media (width < $bp_width_940) {
+        @content;
+    }
+}
+
+@mixin bp700() {
+    @media (width < $bp_width_700) {
+        @content;
+    }
+}
+
+@mixin bp560() {
+    @media (width < $bp_width_560) {
+        @content;
+    }
+}
+
+
