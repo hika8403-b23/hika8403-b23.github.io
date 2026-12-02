@@ -152,7 +152,7 @@
       </section>
 
       <footer class="mt-16 border-t border-forest/10 pt-5 text-center text-[11px] leading-6 text-muted">
-        <p>天気：<a class="underline underline-offset-2 hover:text-forest" href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> ・ 場所・スポット：<a class="underline underline-offset-2 hover:text-forest" href="https://www.openstreetmap.org/" target="_blank" rel="noreferrer">OpenStreetMap / Nominatim / Overpass API</a> ・ 解説：<a class="underline underline-offset-2 hover:text-forest" href="https://ja.wikipedia.org/" target="_blank" rel="noreferrer">Wikipedia</a></p>
+        <p>天気：<a class="underline underline-offset-2 hover:text-forest" href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> ・ 場所・スポット：<a class="underline underline-offset-2 hover:text-forest" href="https://www.openstreetmap.org/" target="_blank" rel="noreferrer">OpenStreetMap / Photon API / Nominatim</a> ・ 日本語名補完：<a class="underline underline-offset-2 hover:text-forest" href="https://mymemory.translated.net/" target="_blank" rel="noreferrer">MyMemory</a> ・ 解説：<a class="underline underline-offset-2 hover:text-forest" href="https://ja.wikipedia.org/" target="_blank" rel="noreferrer">Wikipedia</a></p>
         <p class="mt-1">スポット情報や天気は目安です。営業時間・開館日などはお出かけ前に各施設の公式情報をご確認ください。</p>
       </footer>
     </main>
@@ -163,9 +163,9 @@
 
     const FAVORITES_KEY = "yorimichi-favorites-v1";
     const MOODS = {
-      history: { label: "歴史・お城", icon: "🏯", query: 'nwr(around:RADIUS,LAT,LON)["historic"~"castle|monument|archaeological_site|memorial|ruins"];' },
-      nature: { label: "自然", icon: "🌿", query: 'nwr(around:RADIUS,LAT,LON)["leisure"~"park|nature_reserve|garden"];nwr(around:RADIUS,LAT,LON)["natural"~"water|wood|peak|beach"];' },
-      culture: { label: "文化施設", icon: "🎨", query: 'nwr(around:RADIUS,LAT,LON)["tourism"~"museum|gallery|attraction"];nwr(around:RADIUS,LAT,LON)["amenity"~"arts_centre|theatre"];' }
+      history: { label: "歴史・お城", icon: "🏯" },
+      nature: { label: "自然", icon: "🌿" },
+      culture: { label: "文化施設", icon: "🎨" }
     };
     const state = {
       mood: "history",
@@ -175,7 +175,8 @@
       onlyFavorites: false,
       searchId: 0,
       recommendations: null,
-      isAppending: false
+      isAppending: false,
+      japaneseNameCache: new Map()
     };
     const $ = (selector) => document.querySelector(selector);
 
@@ -275,35 +276,55 @@
       };
     }
 
-    function buildOverpassQuery(place, mood) {
-      const radius = 8000;
-      const body = MOODS[mood].query
-        .replaceAll("RADIUS", radius)
-        .replaceAll("LAT", place.latitude)
-        .replaceAll("LON", place.longitude);
-      return `[out:json][timeout:20];(${body});out center tags 40;`;
-    }
-
     async function fetchSpots(place, mood) {
-      const query = buildOverpassQuery(place, mood);
-      const data = await fetchJson("https://overpass-api.de/api/interpreter", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-        body: `data=${encodeURIComponent(query)}`
+      const osmTags = {
+        history: [
+          "historic:castle", "historic:monument", "historic:archaeological_site",
+          "historic:memorial", "historic:ruins", "amenity:place_of_worship",
+          "tourism:museum"
+        ],
+        nature: [
+          "leisure:park", "leisure:garden", "leisure:nature_reserve",
+          "natural:water", "natural:wood", "natural:peak", "natural:beach",
+          "natural:wetland", "natural:spring"
+        ],
+        culture: [
+          "tourism:museum", "tourism:gallery", "amenity:arts_centre",
+          "amenity:theatre", "amenity:library", "amenity:cinema",
+          "amenity:planetarium", "amenity:concert_hall"
+        ]
+      }[mood];
+      const params = new URLSearchParams({
+        lat: place.latitude,
+        lon: place.longitude,
+        radius: "8",
+        limit: "30"
       });
-      return (data.elements || []).map(element => {
-        const tags = element.tags || {};
-        const lat = element.lat ?? element.center?.lat;
-        const lon = element.lon ?? element.center?.lon;
-        return {
-          id: `${element.type}/${element.id}`,
-          name: tags.name || tags["name:ja"] || "",
+      osmTags.forEach(tag => params.append("osm_tag", tag));
+      const data = await fetchJson(`https://photon.komoot.io/reverse?${params}`);
+      const spotsById = new Map();
+      (data.features || []).forEach(feature => {
+        const properties = feature.properties || {};
+        const [lon, lat] = feature.geometry?.coordinates || [];
+        const key = properties.osm_key;
+        const value = properties.osm_value;
+        if (!properties.name || !Number.isFinite(lat) || !Number.isFinite(lon)) return;
+        const distance = distanceKm(place.latitude, place.longitude, lat, lon);
+        if (distance > 8) return;
+        const id = `${properties.osm_type || "osm"}/${properties.osm_id || `${lat},${lon}`}`;
+        if (spotsById.has(id)) return;
+        spotsById.set(id, {
+          id,
+          name: properties.name,
           lat,
           lon,
-          tags,
-          distance: distanceKm(place.latitude, place.longitude, lat, lon)
-        };
-      }).filter(spot => spot.name && Number.isFinite(spot.lat) && Number.isFinite(spot.lon));
+          osmType: properties.osm_type,
+          osmId: properties.osm_id,
+          tags: { [key]: value },
+          distance
+        });
+      });
+      return [...spotsById.values()];
     }
 
     function distanceKm(lat1, lon1, lat2, lon2) {
@@ -340,11 +361,90 @@
       }).sort((a, b) => b.score - a.score);
     }
 
+    function hasJapaneseCharacters(value) {
+      return /[\u3040-\u30ff\u3400-\u9fff]/.test(value);
+    }
+
+    const JAPANESE_NAME_OVERRIDES = {
+      OOTEMORI: "オーテモリ",
+      "THE EDIBLE PARK OTEMACHI BY GROW": "大手町のエディブルパーク（バイグロウ）",
+      "OTEMACHI ONE GARDEN": "大手町ワンガーデン"
+    };
+
+    async function fetchJapaneseNames(spots) {
+      const osmIds = spots
+        .filter(spot => spot.osmType && spot.osmId && !hasJapaneseCharacters(spot.name))
+        .map(spot => `${spot.osmType}${spot.osmId}`);
+      if (!osmIds.length) return new Map();
+
+      const params = new URLSearchParams({
+        osm_ids: [...new Set(osmIds)].join(","),
+        format: "jsonv2",
+        namedetails: "1"
+      });
+      try {
+        const places = await fetchJson(`https://nominatim.openstreetmap.org/lookup?${params}`);
+        const names = new Map();
+        places.forEach(place => {
+          const typePrefix = { node: "N", way: "W", relation: "R" }[place.osm_type];
+          const id = `${typePrefix}${place.osm_id}`;
+          const localized = place.namedetails?.["name:ja"]
+            || place.namedetails?.["official_name:ja"]
+            || place.namedetails?.["short_name:ja"];
+          if (localized) names.set(id, localized);
+        });
+        return names;
+      } catch (error) {
+        console.warn("スポットの日本語別名を取得できませんでした。", error);
+        return new Map();
+      }
+    }
+
+    async function localizeSpotNames(spots, recommendations) {
+      if (!recommendations.japaneseNames) {
+        recommendations.japaneseNames = await fetchJapaneseNames(recommendations.spots);
+      }
+
+      const localized = await Promise.allSettled(spots.map(async spot => {
+        const originalName = spot.originalName || spot.name;
+        const override = JAPANESE_NAME_OVERRIDES[originalName.toUpperCase()];
+        if (override) return { ...spot, originalName, name: override };
+
+        const osmId = spot.osmType && spot.osmId ? `${spot.osmType}${spot.osmId}` : "";
+        const namedetail = osmId && recommendations.japaneseNames.get(osmId);
+        if (namedetail && namedetail !== originalName) {
+          return { ...spot, originalName, name: namedetail };
+        }
+        if (hasJapaneseCharacters(originalName)) return spot;
+        if (state.japaneseNameCache.has(originalName)) {
+          const cachedName = state.japaneseNameCache.get(originalName);
+          return cachedName === originalName ? spot : { ...spot, originalName, name: cachedName };
+        }
+
+        const params = new URLSearchParams({ q: originalName, langpair: "en|ja" });
+        const data = await fetchJson(`https://api.mymemory.translated.net/get?${params}`);
+        const translatedName = data.responseData?.translatedText?.trim();
+        if (data.responseStatus !== 200 || !translatedName || !hasJapaneseCharacters(translatedName)) {
+          console.warn(`「${originalName}」の日本語訳を取得できませんでした。`, data.responseDetails);
+          return spot;
+        }
+        state.japaneseNameCache.set(originalName, translatedName);
+        return { ...spot, originalName, name: translatedName };
+      }));
+
+      localized.forEach((result, index) => {
+        if (result.status === "rejected") {
+          console.warn(`「${spots[index].name}」を日本語に変換できませんでした。`, result.reason);
+        }
+      });
+      return localized.map((result, index) => result.status === "fulfilled" ? result.value : spots[index]);
+    }
+
     async function fetchWikipedia(spot) {
       const params = new URLSearchParams({
         action: "query",
         generator: "search",
-        gsrsearch: spot.name,
+        gsrsearch: spot.originalName || spot.name,
         gsrnamespace: "0",
         gsrlimit: "1",
         prop: "extracts|pageimages|info",
@@ -471,7 +571,7 @@
             <span class="absolute bottom-4 left-4 rounded-full bg-forest/85 px-3 py-1.5 text-[10px] font-semibold text-white">${spot.distance.toFixed(1)} km</span>
           </div>
           <div class="p-5">
-            <h3 class="font-display text-lg font-semibold leading-snug text-forest">${escapeHtml(spot.name)}</h3>
+            <h3 class="font-display text-lg font-semibold leading-snug text-forest" title="${escapeHtml(spot.originalName || spot.name)}">${escapeHtml(spot.name)}</h3>
             <p class="mt-2 min-h-[3.75rem] text-xs leading-5 text-muted line-clamp-3">${escapeHtml(summary)}</p>
             <p class="mt-3 rounded-lg bg-paper px-3 py-2 text-[11px] leading-5 text-leaf"><span class="font-bold">おすすめ理由</span>　${escapeHtml(reasonFor(spot, weather, state.mood))}</p>
             <div class="mt-4 flex items-center justify-between gap-3">
@@ -508,12 +608,13 @@
       state.isAppending = true;
       updateMoreSpotsButton();
       try {
-        const enriched = await Promise.allSettled(batch.map(async spot => {
+        const localizedBatch = await localizeSpotNames(batch, recommendations);
+        const enriched = await Promise.allSettled(localizedBatch.map(async spot => {
           if (spot.wiki) return spot;
           return { ...spot, wiki: await fetchWikipedia(spot) };
         }));
         if (state.searchId !== searchId || state.recommendations !== recommendations) return;
-        const nextSpots = enriched.map((result, index) => result.status === "fulfilled" ? result.value : batch[index]);
+        const nextSpots = enriched.map((result, index) => result.status === "fulfilled" ? result.value : localizedBatch[index]);
         recommendations.displayed.push(...nextSpots);
         if (enriched.some(result => result.status === "rejected")) {
           console.warn("一部のWikipedia情報を取得できませんでした。");
@@ -589,14 +690,14 @@
         const weather = weatherResult.value;
         updateWeather(weather);
         let spots;
-        let source = "OpenStreetMap";
+        let source = "OpenStreetMap / Photon";
         let usedFallback = false;
         if (spotsResult.status === "fulfilled") {
           spots = spotsResult.value;
         } else {
-          console.warn("OpenStreetMapの検索に失敗したため、Wikipediaの近隣記事を代替候補として検索します。", spotsResult.reason);
+          console.warn("Photonの検索に失敗したため、Wikipediaの近隣記事を代替候補として検索します。", spotsResult.reason);
           spots = await fetchWikipediaNearby(place, state.mood);
-          source = "Wikipedia（代替候補）";
+          source = "Wikipedia（Photon接続エラー時の代替）";
           usedFallback = true;
         }
         if (searchId !== state.searchId) return;
