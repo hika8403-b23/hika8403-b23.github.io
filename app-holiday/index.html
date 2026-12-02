@@ -27,10 +27,13 @@
       }
     };
   </script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Serif+JP:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
+    html { scroll-behavior: smooth; }
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; background: #f6f7f2; color: #20332e; }
     button, input { font: inherit; }
@@ -80,6 +83,15 @@
               <span class="hidden text-[10px] text-muted sm:inline">駅名・エリア</span>
             </div>
             <p class="mt-2 text-[11px] leading-5 text-muted">入力した場所を中心に、近くのお出かけ先を探します。</p>
+            <button id="mapPickerToggle" type="button" class="mt-2 text-xs font-bold text-leaf underline underline-offset-4" aria-expanded="false" aria-controls="mapPickerPanel">地図から地点を選ぶ</button>
+            <div id="mapPickerPanel" class="mt-3 hidden overflow-hidden rounded-xl border border-forest/15 bg-paper p-3">
+              <p class="mb-2 text-xs text-muted">地図をクリックして検索地点にピンを立てます。</p>
+              <div id="locationMap" class="h-64 w-full rounded-lg"></div>
+              <div class="mt-2 flex items-center justify-between gap-3">
+                <p id="mapSelectionStatus" class="text-[11px] leading-5 text-muted">駅名・エリアを入力すると、その周辺の地図を表示します。</p>
+                <button id="clearMapSelection" type="button" class="hidden shrink-0 text-[11px] font-bold text-leaf underline underline-offset-4">地点を解除</button>
+              </div>
+            </div>
           </div>
           <div>
             <p class="mb-2 text-xs font-bold tracking-wide text-forest">どんな気分？</p>
@@ -119,7 +131,7 @@
         </div>
       </section>
 
-      <section class="mt-11 sm:mt-14" aria-live="polite">
+      <section id="resultsSection" class="mt-11 sm:mt-14" aria-live="polite">
         <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p class="mb-1 text-[10px] font-bold tracking-[.22em] text-leaf">YOUR DAY, CURATED</p>
@@ -171,8 +183,13 @@
       mood: "history",
       companion: "solo",
       date: "today",
+      selectedPlace: null,
+      map: null,
+      mapMarker: null,
+      mapCenterRequestId: 0,
       favorites: loadFavorites(),
       onlyFavorites: false,
+      favoriteDetailsRequestId: 0,
       searchId: 0,
       recommendations: null,
       isAppending: false,
@@ -218,6 +235,18 @@
       $("#favoriteCount").textContent = state.favorites.length;
     }
 
+    function favoriteMapUrl(favorite) {
+      if (Number.isFinite(favorite.lat) && Number.isFinite(favorite.lon)) {
+        return `https://www.openstreetmap.org/?mlat=${favorite.lat}&mlon=${favorite.lon}#map=16/${favorite.lat}/${favorite.lon}`;
+      }
+      return `https://www.openstreetmap.org/search?query=${encodeURIComponent(favorite.name || favorite.id)}`;
+    }
+
+    function favoriteWikipediaUrl(favorite) {
+      return favorite.wiki?.url
+        || `https://ja.wikipedia.org/w/index.php?search=${encodeURIComponent(favorite.originalName || favorite.name || favorite.id)}`;
+    }
+
     function getTargetDate() {
       const date = new Date();
       if (state.date === "weekend") {
@@ -254,6 +283,90 @@
         latitude: Number(match.lat),
         longitude: Number(match.lon)
       };
+    }
+
+    function initializeLocationMap() {
+      if (typeof L === "undefined") {
+        throw new Error("地図ライブラリを読み込めませんでした。");
+      }
+      const center = state.selectedPlace
+        ? [state.selectedPlace.latitude, state.selectedPlace.longitude]
+        : [35.6812, 139.7671];
+      state.map = L.map("locationMap").setView(center, 13);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(state.map);
+      state.map.on("click", event => selectMapLocation(event.latlng));
+      if (state.selectedPlace) {
+        state.mapMarker = L.marker(center).addTo(state.map);
+      }
+    }
+
+    function selectMapLocation(location) {
+      const latitude = location.lat;
+      const longitude = location.lng;
+      state.selectedPlace = {
+        latitude,
+        longitude,
+        name: `地図で選択した地点（${latitude.toFixed(4)}, ${longitude.toFixed(4)}）`
+      };
+      state.mapCenterRequestId++;
+      if (state.mapMarker) {
+        state.mapMarker.setLatLng(location);
+      } else {
+        state.mapMarker = L.marker(location).addTo(state.map);
+      }
+      $("#mapSelectionStatus").textContent = `選択地点: ${latitude.toFixed(5)}, ${longitude.toFixed(5)} ・ この地点を中心に検索します。`;
+      $("#clearMapSelection").classList.remove("hidden");
+    }
+
+    function clearMapSelection() {
+      state.selectedPlace = null;
+      state.mapCenterRequestId++;
+      if (state.mapMarker) {
+        state.mapMarker.remove();
+        state.mapMarker = null;
+      }
+      $("#mapSelectionStatus").textContent = "地図をクリックして検索地点を設定できます。";
+      $("#clearMapSelection").classList.add("hidden");
+    }
+
+    async function toggleMapPicker() {
+      const panel = $("#mapPickerPanel");
+      const isOpening = panel.classList.contains("hidden");
+      panel.classList.toggle("hidden", !isOpening);
+      $("#mapPickerToggle").setAttribute("aria-expanded", String(isOpening));
+      $("#mapPickerToggle").textContent = isOpening ? "地図を閉じる" : "地図から地点を選ぶ";
+      if (!isOpening) {
+        state.mapCenterRequestId++;
+        return;
+      }
+
+      try {
+        if (!state.map) initializeLocationMap();
+        requestAnimationFrame(() => state.map?.invalidateSize());
+      } catch (error) {
+        console.error("地図を表示できませんでした。", error);
+        $("#mapSelectionStatus").textContent = "地図を表示できませんでした。通信環境を確認してください。";
+        setStatus("地図を読み込めませんでした。しばらく待ってから、もう一度お試しください。", "error");
+        return;
+      }
+
+      const area = $("#areaInput").value.trim();
+      if (!area || state.selectedPlace) return;
+      const requestId = ++state.mapCenterRequestId;
+      $("#mapSelectionStatus").textContent = "入力した駅名・エリアの周辺地図を読み込んでいます...";
+      try {
+        const place = await geocodeArea(area);
+        if (requestId !== state.mapCenterRequestId || panel.classList.contains("hidden") || state.selectedPlace) return;
+        state.map.setView([place.latitude, place.longitude], 13);
+        $("#mapSelectionStatus").textContent = `${place.name || area} 周辺です。地図をクリックして地点を指定してください。`;
+      } catch (error) {
+        if (requestId !== state.mapCenterRequestId) return;
+        console.warn("入力した場所の周辺地図を表示できませんでした。", error);
+        $("#mapSelectionStatus").textContent = "入力地点を特定できませんでした。地図を移動して地点を指定してください。";
+      }
     }
 
     async function fetchWeather(place, targetDate) {
@@ -660,7 +773,8 @@
 
     async function searchSpots() {
       const area = $("#areaInput").value.trim();
-      if (!area) {
+      const selectedPlace = state.selectedPlace;
+      if (!area && !selectedPlace) {
         setStatus("エリア名を入力してください。", "error");
         $("#areaInput").focus();
         return;
@@ -678,7 +792,7 @@
       setStatus("エリア・天気・スポット情報を取得しています。少しお待ちください。");
       setLoading(true);
       try {
-        const place = await geocodeArea(area);
+        const place = selectedPlace || await geocodeArea(area);
         if (searchId !== state.searchId) return;
         const targetDate = getTargetDate();
         const [weatherResult, spotsResult] = await Promise.allSettled([
@@ -720,9 +834,20 @@
       if (existing >= 0) {
         state.favorites.splice(existing, 1);
       } else {
+        const spot = state.recommendations?.displayed.find(item => item.id === spotId);
         const card = $(`[data-favorite-id="${CSS.escape(spotId)}"]`)?.closest("article");
-        const name = card?.querySelector("h3")?.textContent || spotId;
-        state.favorites.push({ id: spotId, name });
+        const name = spot?.name || card?.querySelector("h3")?.textContent || spotId;
+        state.favorites.push({
+          id: spotId,
+          name,
+          originalName: spot?.originalName || name,
+          lat: spot?.lat,
+          lon: spot?.lon,
+          category: MOODS[state.mood].label,
+          distance: spot?.distance,
+          wiki: spot?.wiki || null,
+          detailsLoaded: Boolean(spot)
+        });
       }
       try {
         localStorage.setItem(FAVORITES_KEY, JSON.stringify(state.favorites));
@@ -745,6 +870,85 @@
       }
     }
 
+    function renderFavoriteSpots() {
+      $("#resultsMeta").textContent = `${state.favorites.length}件`;
+      const grid = $("#spotGrid");
+      if (!state.favorites.length) {
+        grid.innerHTML = `<article class="col-span-full grid min-h-64 place-items-center rounded-2xl border border-dashed border-forest/20 bg-white/70 px-6 text-center"><div><span class="mb-3 inline-grid h-14 w-14 place-items-center rounded-full bg-lime/45 text-2xl" aria-hidden="true">♡</span><h3 class="font-display text-lg font-semibold">行きたい場所を集めましょう</h3><p class="mt-2 text-sm text-muted">検索結果のハートを押すと、ここに保存されます。</p></div></article>`;
+        return;
+      }
+
+      grid.innerHTML = state.favorites.map(favorite => {
+        const image = favorite.wiki?.image
+          ? `<img class="h-full w-full object-cover" src="${escapeHtml(favorite.wiki.image)}" alt="${escapeHtml(favorite.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`
+          : "";
+        const description = favorite.wiki?.description || (
+          !favorite.detailsLoaded
+            ? "詳細情報を読み込んでいます..."
+            : favorite.detailsError
+              ? "詳細情報を取得できませんでした。Wikipediaで検索できます。"
+              : "詳細情報が見つかりませんでした。Wikipediaで検索できます。"
+        );
+        const distance = Number.isFinite(favorite.distance) ? `${favorite.distance.toFixed(1)} km` : "";
+        return `<article class="spot-card overflow-hidden rounded-2xl border border-forest/10 bg-white">
+          <div class="relative h-40 overflow-hidden bg-gradient-to-br from-[#dce9d5] via-[#d7e5df] to-[#f0e9ce]">
+            ${image}
+            <span class="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1.5 text-[10px] font-bold text-forest shadow-sm">${escapeHtml(favorite.category || "保存したスポット")}</span>
+            <span class="absolute bottom-4 left-4 rounded-full bg-forest/85 px-3 py-1.5 text-[10px] font-semibold text-white">${distance || "📍"}</span>
+          </div>
+          <div class="p-5">
+            <h3 class="font-display text-lg font-semibold leading-snug text-forest" title="${escapeHtml(favorite.originalName || favorite.name)}">${escapeHtml(favorite.name)}</h3>
+            <p class="mt-2 min-h-[3.75rem] text-xs leading-5 text-muted line-clamp-3">${escapeHtml(description)}</p>
+            <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <a class="text-xs font-bold text-forest underline underline-offset-4" href="${escapeHtml(favoriteMapUrl(favorite))}" target="_blank" rel="noreferrer">地図を見る ↗</a>
+              <a class="text-xs font-bold text-forest underline underline-offset-4" href="${escapeHtml(favoriteWikipediaUrl(favorite))}" target="_blank" rel="noreferrer">詳しい情報 ↗</a>
+            </div>
+            <button class="mt-4 text-xs font-bold text-leaf underline underline-offset-4" type="button" data-remove-favorite="${escapeHtml(favorite.id)}">リストから削除</button>
+          </div>
+        </article>`;
+      }).join("");
+    }
+
+    async function loadLegacyFavoriteDetails(favorites) {
+      const pending = favorites.filter(favorite => !favorite.detailsLoaded);
+      if (!pending.length) return;
+      const requestId = ++state.favoriteDetailsRequestId;
+      const results = await Promise.allSettled(pending.map(async favorite => ({
+        id: favorite.id,
+        wiki: await fetchWikipedia({ name: favorite.originalName || favorite.name })
+      })));
+      if (!state.onlyFavorites || requestId !== state.favoriteDetailsRequestId) return;
+
+      let updated = false;
+      results.forEach((result, index) => {
+        if (result.status === "rejected") {
+          console.warn(`「${pending[index].name}」の詳細情報を取得できませんでした。`, result.reason);
+          const favorite = state.favorites.find(item => item.id === pending[index].id);
+          if (favorite) {
+            favorite.detailsLoaded = true;
+            favorite.detailsError = true;
+            updated = true;
+          }
+          return;
+        }
+        const favorite = state.favorites.find(item => item.id === result.value.id);
+        if (!favorite) return;
+        favorite.wiki = result.value.wiki;
+        favorite.detailsLoaded = true;
+        favorite.detailsError = false;
+        updated = true;
+      });
+      if (!updated) return;
+
+      try {
+        localStorage.setItem(FAVORITES_KEY, JSON.stringify(state.favorites));
+      } catch (error) {
+        console.error("お気に入りの詳細情報を保存できませんでした。", error);
+        setStatus("行きたいリストの詳細情報を保存できませんでした。", "error");
+      }
+      renderFavoriteSpots();
+    }
+
     function showFavorites() {
       state.onlyFavorites = !state.onlyFavorites;
       $("#favoritesToggle").setAttribute("aria-pressed", String(state.onlyFavorites));
@@ -752,17 +956,8 @@
       $("#weatherPanel").classList.add("hidden");
       setStatus("");
       updateMoreSpotsButton();
-      const favorites = state.favorites.map(favorite => ({
-        ...favorite,
-        name: favorite.name,
-        lat: null,
-        lon: null,
-        distance: 0,
-        tags: {},
-        indoor: false,
-        wiki: null
-      }));
       if (!state.onlyFavorites) {
+        state.favoriteDetailsRequestId++;
         $("#resultsHeading").textContent = state.date === "today" ? "今日のおすすめ" : "今週末のおすすめ";
         if (state.recommendations) {
           updateWeather(state.recommendations.weather);
@@ -770,13 +965,9 @@
         }
         return;
       }
-      $("#resultsMeta").textContent = `${favorites.length}件`;
-      const grid = $("#spotGrid");
-      if (!favorites.length) {
-        grid.innerHTML = `<article class="col-span-full grid min-h-64 place-items-center rounded-2xl border border-dashed border-forest/20 bg-white/70 px-6 text-center"><div><span class="mb-3 inline-grid h-14 w-14 place-items-center rounded-full bg-lime/45 text-2xl" aria-hidden="true">♡</span><h3 class="font-display text-lg font-semibold">行きたい場所を集めましょう</h3><p class="mt-2 text-sm text-muted">検索結果のハートを押すと、ここに保存されます。</p></div></article>`;
-        return;
-      }
-      grid.innerHTML = favorites.map(favorite => `<article class="spot-card overflow-hidden rounded-2xl border border-forest/10 bg-white"><div class="grid h-36 place-items-center bg-gradient-to-br from-[#dce9d5] to-[#f0e9ce] text-4xl" aria-hidden="true">📍</div><div class="p-5"><h3 class="font-display text-lg font-semibold text-forest">${escapeHtml(favorite.name)}</h3><p class="mt-2 text-xs text-muted">保存したスポット</p><button class="mt-4 text-xs font-bold text-leaf underline underline-offset-4" type="button" data-remove-favorite="${escapeHtml(favorite.id)}">リストから削除</button></div></article>`).join("");
+      renderFavoriteSpots();
+      loadLegacyFavoriteDetails(state.favorites);
+      $("#resultsSection").scrollIntoView({ block: "start" });
     }
 
     document.querySelectorAll(".mood-button").forEach(button => button.addEventListener("click", () => {
@@ -792,6 +983,12 @@
       setPressed(document.querySelectorAll(".date-button"), button);
     }));
     $("#searchButton").addEventListener("click", searchSpots);
+    $("#mapPickerToggle").addEventListener("click", toggleMapPicker);
+    $("#clearMapSelection").addEventListener("click", clearMapSelection);
+    $("#areaInput").addEventListener("input", () => {
+      state.mapCenterRequestId++;
+      if (state.selectedPlace) clearMapSelection();
+    });
     $("#areaInput").addEventListener("keydown", event => {
       if (event.key === "Enter") searchSpots();
     });
