@@ -20,8 +20,8 @@
             muted: "#728078"
           },
           fontFamily: {
-            sans: ["DM Sans", "Hiragino Kaku Gothic ProN", "Meiryo", "sans-serif"],
-            display: ["Noto Serif JP", "Yu Mincho", "serif"]
+            sans: ["Murecho", "Hiragino Kaku Gothic ProN", "Meiryo", "sans-serif"],
+            display: ["Kaisei Decol", "Yu Mincho", "serif"]
           }
         }
       }
@@ -31,7 +31,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Serif+JP:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@400;500;700&family=Murecho:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     html { scroll-behavior: smooth; }
     * { box-sizing: border-box; }
@@ -76,6 +76,12 @@
           <p class="mt-4 max-w-xl text-sm leading-7 text-white/75 sm:text-base">その日の気分と天気にぴったりな場所を見つけよう。まだ知らない街の魅力に、会いに行こう。</p>
         </div>
         <div class="mt-9 grid gap-6 rounded-2xl bg-white p-5 text-ink shadow-xl shadow-black/10 sm:p-7 lg:grid-cols-[1fr_1.2fr]">
+          <div class="lg:col-span-2" role="group" aria-label="提案モード">
+            <div class="grid grid-cols-2 gap-2 rounded-xl bg-paper p-1.5">
+              <button type="button" class="choice-button mode-button rounded-lg px-4 py-3 text-xs font-bold text-ink transition" data-mode="sightseeing" aria-pressed="true">🧭 観光・レジャー</button>
+              <button type="button" class="choice-button mode-button rounded-lg px-4 py-3 text-xs font-bold text-ink transition" data-mode="food" aria-pressed="false">☕ カフェ・ランチ</button>
+            </div>
+          </div>
           <div>
             <label for="areaInput" class="mb-2 block text-xs font-bold tracking-wide text-forest">どのあたりへ？</label>
             <div class="flex h-12 items-center gap-3 rounded-xl border border-forest/15 bg-paper px-4 focus-within:border-leaf focus-within:ring-2 focus-within:ring-leaf/15">
@@ -95,18 +101,8 @@
             </div>
           </div>
           <div>
-            <p class="mb-2 text-xs font-bold tracking-wide text-forest">どんな気分？</p>
-            <div class="grid grid-cols-3 gap-2">
-              <button type="button" class="choice-button mood-button flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border border-forest/15 bg-white text-xs font-semibold text-ink hover:border-leaf/60" data-mood="history" aria-pressed="true">
-                <span class="choice-icon grid h-8 w-8 place-items-center rounded-full bg-paper text-lg" aria-hidden="true">🏯</span>歴史・お城
-              </button>
-              <button type="button" class="choice-button mood-button flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border border-forest/15 bg-white text-xs font-semibold text-ink hover:border-leaf/60" data-mood="nature" aria-pressed="false">
-                <span class="choice-icon grid h-8 w-8 place-items-center rounded-full bg-paper text-lg" aria-hidden="true">🌿</span>自然
-              </button>
-              <button type="button" class="choice-button mood-button flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border border-forest/15 bg-white text-xs font-semibold text-ink hover:border-leaf/60" data-mood="culture" aria-pressed="false">
-                <span class="choice-icon grid h-8 w-8 place-items-center rounded-full bg-paper text-lg" aria-hidden="true">🎨</span>文化施設
-              </button>
-            </div>
+            <p id="moodPrompt" class="mb-2 text-xs font-bold tracking-wide text-forest">どんな気分？</p>
+            <div id="moodButtons" class="grid grid-cols-3 gap-2" aria-labelledby="moodPrompt"></div>
           </div>
           <div class="grid gap-5 sm:grid-cols-2 lg:col-span-2">
             <fieldset>
@@ -180,12 +176,57 @@
     "use strict";
 
     const FAVORITES_KEY = "yorimichi-favorites-v1";
-    const MOODS = {
-      history: { label: "歴史・お城", icon: "🏯" },
-      nature: { label: "自然", icon: "🌿" },
-      culture: { label: "文化施設", icon: "🎨" }
+    const MODES = {
+      sightseeing: {
+        label: "観光・レジャー",
+        searchLabel: "お出かけ先を探す",
+        moodPrompt: "どんな気分？",
+        defaultMood: "history",
+        moods: {
+          history: { label: "歴史・お城", icon: "🏯" },
+          nature: { label: "自然", icon: "🌿" },
+          culture: { label: "文化施設", icon: "🎨" }
+        }
+      },
+      food: {
+        label: "カフェ・ランチ",
+        searchLabel: "カフェ・ランチを探す",
+        moodPrompt: "何を食べたい？",
+        defaultMood: "cafe",
+        moods: {
+          cafe: {
+            label: "カフェ・甘味",
+            icon: "☕",
+            osmTags: [
+              { key: "amenity", value: "cafe", label: "カフェ" },
+              { key: "shop", value: "coffee", label: "コーヒーショップ" },
+              { key: "shop", value: "tea", label: "ティーショップ" },
+              { key: "shop", value: "confectionery", label: "菓子店" },
+              { key: "shop", value: "pastry", label: "洋菓子店" }
+            ]
+          },
+          lunch: {
+            label: "しっかりランチ",
+            icon: "🍽️",
+            osmTags: [
+              { key: "amenity", value: "restaurant", label: "レストラン" },
+              { key: "amenity", value: "food_court", label: "フードコート" }
+            ]
+          },
+          bakery: {
+            label: "パン・軽食・テイクアウト",
+            icon: "🥐",
+            osmTags: [
+              { key: "shop", value: "bakery", label: "ベーカリー" },
+              { key: "amenity", value: "fast_food", label: "軽食・ファストフード" },
+              { key: "amenity", value: "ice_cream", label: "アイスクリーム店" }
+            ]
+          }
+        }
+      }
     };
     const state = {
+      mode: "sightseeing",
       mood: "history",
       companion: "solo",
       date: "today",
@@ -235,6 +276,46 @@
 
     function setPressed(buttons, selected) {
       buttons.forEach(button => button.setAttribute("aria-pressed", String(button === selected)));
+    }
+
+    function renderMoodButtons() {
+      const moods = MODES[state.mode].moods;
+      $("#moodButtons").innerHTML = Object.entries(moods).map(([key, mood]) => `
+        <button type="button" class="choice-button mood-button flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border border-forest/15 bg-white text-xs font-semibold text-ink hover:border-leaf/60" data-mood="${key}" aria-pressed="${key === state.mood}">
+          <span class="choice-icon grid h-8 w-8 place-items-center rounded-full bg-paper text-lg" aria-hidden="true">${mood.icon}</span>${escapeHtml(mood.label)}
+        </button>
+      `).join("");
+    }
+
+    function renderModeControls() {
+      const mode = MODES[state.mode];
+      document.querySelectorAll(".mode-button").forEach(button => {
+        button.setAttribute("aria-pressed", String(button.dataset.mode === state.mode));
+      });
+      $("#moodPrompt").textContent = mode.moodPrompt;
+      $("#searchButtonText").textContent = mode.searchLabel;
+      renderMoodButtons();
+    }
+
+    function changeMode(modeKey) {
+      if (!Object.prototype.hasOwnProperty.call(MODES, modeKey) || modeKey === state.mode) return;
+      state.mode = modeKey;
+      state.mood = MODES[modeKey].defaultMood;
+      state.searchId++;
+      state.favoriteDetailsRequestId++;
+      state.recommendations = null;
+      state.isAppending = false;
+      state.onlyFavorites = false;
+      $("#favoritesToggle").setAttribute("aria-pressed", "false");
+      $("#resultsHeading").textContent = state.date === "today" ? "今日のおすすめ" : "今週末のおすすめ";
+      $("#resultsMeta").textContent = "";
+      $("#weatherPanel").classList.add("hidden");
+      setStatus("");
+      renderModeControls();
+      updateMoreSpotsButton();
+      setLoading(false);
+      const message = "エリアや気分を選択して、検索してください。";
+      $("#spotGrid").innerHTML = `<article class="col-span-full grid min-h-64 place-items-center rounded-2xl border border-dashed border-forest/20 bg-white/70 px-6 text-center"><div><h3 class="font-display text-lg font-semibold">${escapeHtml(MODES[modeKey].label)}</h3><p class="mt-2 text-sm text-muted">${escapeHtml(message)}</p></div></article>`;
     }
 
     function updateFavoriteCount() {
@@ -444,6 +525,141 @@
         });
       });
       return [...spotsById.values()];
+    }
+
+    async function fetchFoodSpots(place, mood) {
+      const moodConfig = MODES.food.moods[mood];
+      if (!moodConfig) throw new Error("飲食モードの検索条件が不正です。");
+      if (!Number.isFinite(place.latitude) || !Number.isFinite(place.longitude)) {
+        throw new Error("検索地点の座標を確認できませんでした。");
+      }
+
+      let photonError = null;
+      try {
+        const results = await fetchPhotonFoodSpots(place, moodConfig, true);
+        if (results.length) return { spots: results, source: "OpenStreetMap / Photon", notice: "" };
+      } catch (error) {
+        photonError = error;
+        console.warn("Photonで飲食店候補を取得できませんでした。", error);
+      }
+
+      let broadPhotonError = null;
+      try {
+        const spots = await fetchPhotonFoodSpots(place, moodConfig, false);
+        if (spots.length) {
+          const notice = photonError
+            ? "Photonのカテゴリ検索に失敗したため、周辺の飲食店候補を再検索しました。"
+            : "Photonのカテゴリ検索で候補が見つからなかったため、周辺を再検索しました。";
+          return { spots, source: "OpenStreetMap / Photon（再検索）", notice };
+        }
+      } catch (error) {
+        broadPhotonError = error;
+        console.warn("Photonの周辺再検索に失敗しました。", error);
+      }
+
+      try {
+        const spots = await fetchOverpassFoodSpots(place, moodConfig);
+        if (spots.length) {
+          const notice = photonError || broadPhotonError
+            ? "Photonに接続できなかったため、Overpassの候補を表示しています。"
+            : "Photonで候補が見つからなかったため、Overpassで再検索しました。";
+          return { spots, source: "OpenStreetMap / Overpass", notice };
+        }
+        const notice = photonError || broadPhotonError
+          ? "Photonに接続できず、Overpassでも候補が見つかりませんでした。エリアを変えて再度お試しください。"
+          : "PhotonとOverpassで周辺の候補が見つかりませんでした。エリアを広げて再度お試しください。";
+        return { spots: [], source: "OpenStreetMap / Photon・Overpass", notice };
+      } catch (error) {
+        console.warn("Overpassで飲食店候補を取得できませんでした。", error);
+        const notice = photonError || broadPhotonError
+          ? "飲食店検索サービスに接続できませんでした。通信環境を確認するか、時間をおいて再度お試しください。"
+          : "Photonで候補が見つからず、代替検索にも接続できませんでした。通信環境を確認して再度お試しください。";
+        return { spots: [], source: "OpenStreetMap", notice };
+      }
+    }
+
+    async function fetchPhotonFoodSpots(place, moodConfig, filterByTag) {
+      const params = new URLSearchParams({
+        lat: place.latitude,
+        lon: place.longitude,
+        radius: "8",
+        limit: "30"
+      });
+      if (filterByTag) {
+        moodConfig.osmTags.forEach(({ key, value }) => params.append("osm_tag", `${key}:${value}`));
+      }
+      const data = await fetchJson(`https://photon.komoot.io/reverse?${params}`);
+      const spots = new Map();
+      (data.features || []).forEach(feature => {
+        const properties = feature.properties || {};
+        const [lon, lat] = feature.geometry?.coordinates || [];
+        const matchingTag = moodConfig.osmTags.find(tag => tag.key === properties.osm_key && tag.value === properties.osm_value);
+        const name = properties["name:ja"] || properties.name;
+        if (!name || !matchingTag || !Number.isFinite(lat) || !Number.isFinite(lon)) return;
+        const id = `${properties.osm_type || "osm"}/${properties.osm_id || `${lat},${lon}`}`;
+        if (spots.has(id)) return;
+        const spot = createFoodSpot(place, {
+          id,
+          name,
+          originalName: properties.name,
+          lat,
+          lon,
+          osmType: properties.osm_type,
+          osmId: properties.osm_id,
+          tags: { [matchingTag.key]: matchingTag.value },
+          foodType: matchingTag.label
+        });
+        if (spot) spots.set(id, spot);
+      });
+      return [...spots.values()].sort((a, b) => a.distance - b.distance);
+    }
+
+    async function fetchOverpassFoodSpots(place, moodConfig) {
+      const selectors = moodConfig.osmTags.flatMap(({ key, value }) =>
+        ["node", "way", "relation"].map(type =>
+          `${type}(around:8000,${place.latitude},${place.longitude})[${key}=${JSON.stringify(value)}];`
+        )
+      );
+      const query = `[out:json][timeout:15];(${selectors.join("")});out tags center;`;
+      const data = await fetchJson(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`);
+      if (data.remark) throw new Error(`Overpassからエラー応答がありました: ${data.remark}`);
+
+      const spots = new Map();
+      (data.elements || []).forEach(element => {
+        const tags = element.tags || {};
+        const matchingTag = moodConfig.osmTags.find(tag => tags[tag.key] === tag.value);
+        const name = tags["name:ja"] || tags.name;
+        const lat = element.lat ?? element.center?.lat;
+        const lon = element.lon ?? element.center?.lon;
+        if (!matchingTag || !name || !Number.isFinite(lat) || !Number.isFinite(lon)) return;
+        const id = `${element.type}/${element.id}`;
+        if (spots.has(id)) return;
+        const spot = createFoodSpot(place, {
+          id,
+          name,
+          originalName: tags.name,
+          lat,
+          lon,
+          osmType: element.type,
+          osmId: element.id,
+          tags,
+          foodType: matchingTag.label
+        });
+        if (spot) spots.set(id, spot);
+      });
+      return [...spots.values()].sort((a, b) => a.distance - b.distance).slice(0, 30);
+    }
+
+    function createFoodSpot(place, details) {
+      const distance = distanceKm(place.latitude, place.longitude, details.lat, details.lon);
+      if (!details.name || distance > 8) return null;
+      return {
+        ...details,
+        name: details.name,
+        originalName: details.originalName || details.name,
+        distance,
+        description: `${details.foodType}の候補です。営業時間やメニューは店舗の案内をご確認ください。`
+      };
     }
 
     function distanceKm(lat1, lon1, lat2, lon2) {
@@ -675,7 +891,7 @@
       grid.innerHTML = visibleSpots.map(spot => {
         const favorite = state.favorites.some(item => item.id === spot.id);
         const wiki = spot.wiki;
-        const summary = wiki?.description || `${MOODS[state.mood].label}を楽しめるスポット。詳細情報や開館状況は公式サイトなどでご確認ください。`;
+        const summary = wiki?.description || spot.description || `${MODES[state.mode].moods[state.mood].label}を楽しめるスポット。詳細情報や開館状況は公式サイトなどでご確認ください。`;
         const visual = wiki?.image
           ? `<img class="h-full w-full object-cover" src="${escapeHtml(wiki.image)}" alt="${escapeHtml(spot.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`
           : "";
@@ -683,7 +899,7 @@
         return `<article class="spot-card overflow-hidden rounded-2xl border border-forest/10 bg-white">
           <div class="relative h-48 overflow-hidden bg-gradient-to-br from-[#dce9d5] via-[#d7e5df] to-[#f0e9ce]">
             ${visual}
-            <span class="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1.5 text-[10px] font-bold text-forest shadow-sm">${escapeHtml(MOODS[state.mood].label)}</span>
+            <span class="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1.5 text-[10px] font-bold text-forest shadow-sm">${escapeHtml(MODES[state.mode].moods[state.mood].label)}</span>
             <button type="button" class="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-white/90 text-lg shadow-sm transition hover:scale-105" data-favorite-id="${escapeHtml(spot.id)}" aria-label="${favorite ? "行きたいリストから削除" : "行きたいリストに追加"}" aria-pressed="${favorite}">
               <span aria-hidden="true">${favorite ? "♥" : "♡"}</span>
             </button>
@@ -729,7 +945,7 @@
       try {
         const localizedBatch = await localizeSpotNames(batch, recommendations);
         const enriched = await Promise.allSettled(localizedBatch.map(async spot => {
-          if (spot.wiki) return spot;
+          if (spot.wiki || recommendations.mode === "food") return spot;
           return { ...spot, wiki: await fetchWikipedia(spot) };
         }));
         if (state.searchId !== searchId || state.recommendations !== recommendations) return;
@@ -765,11 +981,12 @@
 
     function setLoading(isLoading) {
       const button = $("#searchButton");
+      const mode = MODES[state.mode];
       button.disabled = isLoading;
       button.classList.toggle("opacity-70", isLoading);
       button.classList.toggle("cursor-wait", isLoading);
       $("#searchIcon").classList.toggle("hidden", isLoading);
-      $("#searchButtonText").textContent = isLoading ? "エリアと天気を確認中..." : "お出かけ先を探す";
+      $("#searchButtonText").textContent = isLoading ? "エリアと天気を確認中..." : mode.searchLabel;
       if (isLoading) {
         $("#searchIcon").insertAdjacentHTML("afterend", '<span id="loadingSpinner" class="loader" aria-hidden="true"></span>');
       } else {
@@ -786,6 +1003,7 @@
         return;
       }
       const searchId = ++state.searchId;
+      const mode = state.mode;
       state.onlyFavorites = false;
       state.recommendations = null;
       state.isAppending = false;
@@ -803,7 +1021,7 @@
         const targetDate = getTargetDate();
         const [weatherResult, spotsResult] = await Promise.allSettled([
           fetchWeather(place, targetDate),
-          fetchSpots(place, state.mood)
+          mode === "food" ? fetchFoodSpots(place, state.mood) : fetchSpots(place, state.mood)
         ]);
         if (searchId !== state.searchId) return;
         if (weatherResult.status === "rejected") throw weatherResult.reason;
@@ -812,18 +1030,30 @@
         let spots;
         let source = "OpenStreetMap / Photon";
         let usedFallback = false;
-        if (spotsResult.status === "fulfilled") {
-          spots = spotsResult.value;
+        let notice = "";
+        if (mode === "food") {
+          if (spotsResult.status === "fulfilled") {
+            ({ spots, source, notice } = spotsResult.value);
+          } else {
+            console.error("飲食店候補の検索に失敗しました。", spotsResult.reason);
+            spots = [];
+            source = "OpenStreetMap";
+            notice = "飲食店候補を取得できませんでした。エリアを変えて再度お試しください。";
+          }
         } else {
-          console.warn("Photonの検索に失敗したため、Wikipediaの近隣記事を代替候補として検索します。", spotsResult.reason);
-          spots = await fetchWikipediaNearby(place, state.mood);
-          source = "Wikipedia（Photon接続エラー時の代替）";
-          usedFallback = true;
+          if (spotsResult.status === "fulfilled") {
+            spots = spotsResult.value;
+          } else {
+            console.warn("Photonの検索に失敗したため、Wikipediaの近隣記事を代替候補として検索します。", spotsResult.reason);
+            spots = await fetchWikipediaNearby(place, state.mood);
+            source = "Wikipedia（Photon接続エラー時の代替）";
+            usedFallback = true;
+          }
         }
         if (searchId !== state.searchId) return;
-        const ranked = spots[0]?.wiki ? spots : rankSpots(spots, weather, state.mood);
-        setStatus(usedFallback ? "スポット検索サービスに接続できなかったため、Wikipediaの近隣記事を代わりに表示しています。" : "");
-        state.recommendations = { spots: ranked, displayed: [], weather, place, source };
+        const ranked = mode === "food" || !spots[0]?.wiki ? rankSpots(spots, weather, state.mood) : spots;
+        setStatus(mode === "food" ? notice : usedFallback ? "スポット検索サービスに接続できなかったため、Wikipediaの近隣記事を代わりに表示しています。" : "");
+        state.recommendations = { spots: ranked, displayed: [], weather, place, source, mode };
         await appendRecommendations(searchId);
       } catch (error) {
         if (searchId !== state.searchId) return;
@@ -849,7 +1079,7 @@
           originalName: spot?.originalName || name,
           lat: spot?.lat,
           lon: spot?.lon,
-          category: MOODS[state.mood].label,
+          category: MODES[state.mode].moods[state.mood].label,
           distance: spot?.distance,
           wiki: spot?.wiki || null,
           detailsLoaded: Boolean(spot)
@@ -976,10 +1206,16 @@
       $("#resultsSection").scrollIntoView({ block: "start" });
     }
 
-    document.querySelectorAll(".mood-button").forEach(button => button.addEventListener("click", () => {
+    renderModeControls();
+    document.querySelectorAll(".mode-button").forEach(button => button.addEventListener("click", () => {
+      changeMode(button.dataset.mode);
+    }));
+    $("#moodButtons").addEventListener("click", event => {
+      const button = event.target.closest(".mood-button");
+      if (!button) return;
       state.mood = button.dataset.mood;
       setPressed(document.querySelectorAll(".mood-button"), button);
-    }));
+    });
     document.querySelectorAll(".companion-button").forEach(button => button.addEventListener("click", () => {
       state.companion = button.dataset.companion;
       setPressed(document.querySelectorAll(".companion-button"), button);
