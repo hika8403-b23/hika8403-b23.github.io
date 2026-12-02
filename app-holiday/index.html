@@ -44,6 +44,7 @@
     .soft-grid { background-image: radial-gradient(#183c3410 1px, transparent 1px); background-size: 19px 19px; }
     .spot-card { transition: transform .2s ease, box-shadow .2s ease; }
     .spot-card:hover { transform: translateY(-4px); box-shadow: 0 16px 35px #183c3417; }
+    #backToTopButton[hidden] { display: none; }
     .line-clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
     .loader { width: 18px; height: 18px; border: 2px solid #ffffff65; border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
@@ -169,6 +170,11 @@
       </footer>
     </main>
   </div>
+
+  <button id="backToTopButton" type="button" class="fixed bottom-5 right-5 z-[1000] inline-flex items-center gap-2 rounded-full bg-forest px-4 py-3 text-sm font-bold text-white shadow-xl transition hover:bg-leaf focus:outline-none focus:ring-4 focus:ring-lime/50 sm:bottom-7 sm:right-7" aria-label="トップへ戻る" hidden>
+    <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 14 7-7 7 7M12 7v13"/></svg>
+    トップへ戻る
+  </button>
 
   <script>
     "use strict";
@@ -994,6 +1000,15 @@
     });
     $("#favoritesToggle").addEventListener("click", showFavorites);
     $("#moreSpotsButton").addEventListener("click", () => appendRecommendations(state.searchId));
+    const backToTopButton = $("#backToTopButton");
+    const updateBackToTopVisibility = () => {
+      backToTopButton.hidden = window.scrollY < window.innerHeight;
+    };
+    window.addEventListener("scroll", updateBackToTopVisibility, { passive: true });
+    window.addEventListener("resize", updateBackToTopVisibility);
+    window.addEventListener("pageshow", updateBackToTopVisibility);
+    backToTopButton.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "auto" }));
+    updateBackToTopVisibility();
     $("#spotGrid").addEventListener("click", event => {
       const favoriteButton = event.target.closest("[data-favorite-id]");
       if (favoriteButton) toggleFavorite(favoriteButton.dataset.favoriteId);
