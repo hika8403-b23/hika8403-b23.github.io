@@ -142,6 +142,13 @@
             <div><span class="mb-3 inline-grid h-14 w-14 place-items-center rounded-full bg-lime/45 text-2xl" aria-hidden="true">🧭</span><h3 class="font-display text-lg font-semibold">気になるエリアを探してみよう</h3><p class="mt-2 text-sm text-muted">気分や同行者を選んで「お出かけ先を探す」を押してください。</p></div>
           </article>
         </div>
+        <div id="moreSpotsWrap" class="mt-8 hidden text-center">
+          <button id="moreSpotsButton" type="button" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-forest/20 bg-white px-6 py-2.5 text-sm font-bold text-forest transition hover:border-forest hover:bg-forest hover:text-white disabled:cursor-wait disabled:opacity-60" aria-label="別の候補地を追加で表示">
+            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 11.6-2L20 12M4 12l2.9 5a7 7 0 0 0 11.6-2"/></svg>
+            <span id="moreSpotsLabel">別の候補を追加する</span>
+          </button>
+          <p class="mt-2 text-xs text-muted">今の提案はそのまま残ります</p>
+        </div>
       </section>
 
       <footer class="mt-16 border-t border-forest/10 pt-5 text-center text-[11px] leading-6 text-muted">
@@ -166,7 +173,9 @@
       date: "today",
       favorites: loadFavorites(),
       onlyFavorites: false,
-      searchId: 0
+      searchId: 0,
+      recommendations: null,
+      isAppending: false
     };
     const $ = (selector) => document.querySelector(selector);
 
@@ -328,7 +337,7 @@
         if (state.companion === "family" && (spot.tags.leisure === "park" || spot.tags.tourism === "attraction")) score += 8;
         if (state.companion === "pair" && (spot.tags.tourism === "museum" || spot.tags.leisure === "garden")) score += 5;
         return { ...spot, indoor, score };
-      }).sort((a, b) => b.score - a.score).slice(0, 9);
+      }).sort((a, b) => b.score - a.score);
     }
 
     async function fetchWikipedia(spot) {
@@ -415,7 +424,7 @@
             url: page.fullurl || `https://ja.wikipedia.org/wiki/${encodeURIComponent(page.title)}`
           }
         };
-      }).filter(Boolean).slice(0, 9);
+      }).filter(Boolean);
     }
 
     function reasonFor(spot, weather, mood) {
@@ -434,10 +443,14 @@
     function renderSpots(spots, weather, place, source) {
       const grid = $("#spotGrid");
       const visibleSpots = state.onlyFavorites ? spots.filter(spot => state.favorites.some(favorite => favorite.id === spot.id)) : spots;
-      $("#resultsMeta").textContent = state.onlyFavorites ? `${visibleSpots.length}件を表示` : `${visibleSpots.length}件 ・ ${place.name || $("#areaInput").value.trim()} 周辺${source ? ` ・ ${source}` : ""}`;
+      const totalCount = state.recommendations?.spots.length ?? spots.length;
+      $("#resultsMeta").textContent = state.onlyFavorites
+        ? `${visibleSpots.length}件を表示`
+        : `${visibleSpots.length}件表示 / 全${totalCount}件 ・ ${place.name || $("#areaInput").value.trim()} 周辺${source ? ` ・ ${source}` : ""}`;
       if (!visibleSpots.length) {
         const message = state.onlyFavorites ? "この検索結果に行きたいリストのスポットはありません。" : "このエリアでは候補が見つかりませんでした。別のエリアや気分でお試しください。";
         grid.innerHTML = `<article class="col-span-full grid min-h-64 place-items-center rounded-2xl border border-dashed border-forest/20 bg-white/70 px-6 text-center"><div><span class="mb-3 inline-grid h-14 w-14 place-items-center rounded-full bg-lime/45 text-2xl" aria-hidden="true">🌱</span><h3 class="font-display text-lg font-semibold">${escapeHtml(message)}</h3><p class="mt-2 text-sm text-muted">エリアを広げるか、別の気分を選んで再検索してみてください。</p></div></article>`;
+        updateMoreSpotsButton();
         return;
       }
       grid.innerHTML = visibleSpots.map(spot => {
@@ -469,6 +482,53 @@
           </div>
         </article>`;
       }).join("");
+      updateMoreSpotsButton();
+    }
+
+    function updateMoreSpotsButton() {
+      const remaining = state.recommendations
+        ? state.recommendations.spots.length - state.recommendations.displayed.length
+        : 0;
+      const visible = !state.onlyFavorites && (remaining > 0 || state.isAppending);
+      $("#moreSpotsWrap").classList.toggle("hidden", !visible);
+      $("#moreSpotsButton").disabled = state.isAppending;
+      $("#moreSpotsLabel").textContent = state.isAppending ? "候補を追加しています..." : "別の候補を追加する";
+    }
+
+    async function appendRecommendations(searchId) {
+      const recommendations = state.recommendations;
+      if (!recommendations || state.isAppending) return;
+      const start = recommendations.displayed.length;
+      const batch = recommendations.spots.slice(start, start + 6);
+      if (!batch.length) {
+        renderSpots(recommendations.displayed, recommendations.weather, recommendations.place, recommendations.source);
+        return;
+      }
+
+      state.isAppending = true;
+      updateMoreSpotsButton();
+      try {
+        const enriched = await Promise.allSettled(batch.map(async spot => {
+          if (spot.wiki) return spot;
+          return { ...spot, wiki: await fetchWikipedia(spot) };
+        }));
+        if (state.searchId !== searchId || state.recommendations !== recommendations) return;
+        const nextSpots = enriched.map((result, index) => result.status === "fulfilled" ? result.value : batch[index]);
+        recommendations.displayed.push(...nextSpots);
+        if (enriched.some(result => result.status === "rejected")) {
+          console.warn("一部のWikipedia情報を取得できませんでした。");
+        }
+        if (state.onlyFavorites) {
+          updateMoreSpotsButton();
+        } else {
+          renderSpots(recommendations.displayed, recommendations.weather, recommendations.place, recommendations.source);
+        }
+      } finally {
+        if (state.searchId === searchId && state.recommendations === recommendations) {
+          state.isAppending = false;
+          updateMoreSpotsButton();
+        }
+      }
     }
 
     function updateWeather(weather) {
@@ -506,6 +566,9 @@
       }
       const searchId = ++state.searchId;
       state.onlyFavorites = false;
+      state.recommendations = null;
+      state.isAppending = false;
+      updateMoreSpotsButton();
       $("#favoritesToggle").setAttribute("aria-pressed", "false");
       $("#resultsHeading").textContent = state.date === "today" ? "今日のおすすめ" : "今週末のおすすめ";
       $("#spotGrid").innerHTML = "";
@@ -539,22 +602,8 @@
         if (searchId !== state.searchId) return;
         const ranked = spots[0]?.wiki ? spots : rankSpots(spots, weather, state.mood);
         setStatus(usedFallback ? "スポット検索サービスに接続できなかったため、Wikipediaの近隣記事を代わりに表示しています。" : "");
-        if (ranked.length) {
-          const enriched = ranked[0]?.wiki
-            ? ranked.slice(0, 6).map(spot => ({ status: "fulfilled", value: spot }))
-            : await Promise.allSettled(ranked.slice(0, 6).map(async spot => ({
-              ...spot,
-              wiki: await fetchWikipedia(spot)
-            })));
-          if (searchId !== state.searchId) return;
-          const enrichedSpots = enriched.map((result, index) => result.status === "fulfilled" ? result.value : ranked[index]);
-          renderSpots(enrichedSpots, weather, place, source);
-          if (enriched.some(result => result.status === "rejected")) {
-            console.warn("一部のWikipedia情報を取得できませんでした。");
-          }
-        } else {
-          renderSpots([], weather, place, source);
-        }
+        state.recommendations = { spots: ranked, displayed: [], weather, place, source };
+        await appendRecommendations(searchId);
       } catch (error) {
         if (searchId !== state.searchId) return;
         console.error("お出かけ先の検索に失敗しました。", error);
@@ -601,6 +650,7 @@
       $("#resultsHeading").textContent = state.onlyFavorites ? "行きたいリスト" : "今日のおすすめ";
       $("#weatherPanel").classList.add("hidden");
       setStatus("");
+      updateMoreSpotsButton();
       const favorites = state.favorites.map(favorite => ({
         ...favorite,
         name: favorite.name,
@@ -613,6 +663,10 @@
       }));
       if (!state.onlyFavorites) {
         $("#resultsHeading").textContent = state.date === "today" ? "今日のおすすめ" : "今週末のおすすめ";
+        if (state.recommendations) {
+          updateWeather(state.recommendations.weather);
+          renderSpots(state.recommendations.displayed, state.recommendations.weather, state.recommendations.place, state.recommendations.source);
+        }
         return;
       }
       $("#resultsMeta").textContent = `${favorites.length}件`;
@@ -641,6 +695,7 @@
       if (event.key === "Enter") searchSpots();
     });
     $("#favoritesToggle").addEventListener("click", showFavorites);
+    $("#moreSpotsButton").addEventListener("click", () => appendRecommendations(state.searchId));
     $("#spotGrid").addEventListener("click", event => {
       const favoriteButton = event.target.closest("[data-favorite-id]");
       if (favoriteButton) toggleFavorite(favoriteButton.dataset.favoriteId);
