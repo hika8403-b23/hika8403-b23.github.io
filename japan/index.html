@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#FAF8F5">
+    <meta name="description" content="日本人が実際に訪れて心に残った、日本の旅先を紹介します。">
+    <title>訪れてよかった、日本の余韻。｜A Journey to Remember</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              paper: "#FAF8F5",
+              ink: "#2C2C2C",
+              indigoiron: "#2B3A42",
+              deepred: "#9E2A2B"
+            },
+            fontFamily: {
+              serif: ['"Noto Serif JP"', "serif"],
+              sans: ['"Noto Sans JP"', "sans-serif"]
+            }
+          }
+        }
+      };
+    </script>
+    <link rel="stylesheet" href="css/style.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+    <script src="js/site-data.js" defer></script>
+    <script src="js/main.js" defer></script>
+  </head>
+  <body id="top" class="bg-paper font-sans text-ink antialiased">
+    <header class="relative z-10 border-b border-ink/10 bg-paper">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
+        <a id="site-title-header" href="#top" class="notranslate font-serif text-lg font-semibold tracking-wide sm:text-xl" translate="no">
+          訪れてよかった、日本の余韻。
+        </a>
+        <div class="flex flex-wrap items-center justify-end gap-x-6 gap-y-3">
+          <nav id="spot-navigation" aria-label="スポットナビゲーション" class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+            <a class="transition-colors hover:text-deepred" href="#spot-onomichi">尾道</a>
+            <a class="transition-colors hover:text-deepred" href="#spot-kanazawa">金沢</a>
+            <a class="transition-colors hover:text-deepred" href="#spot-naoshima">直島</a>
+          </nav>
+          <div id="google_translate_element" aria-label="言語を選択"></div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section aria-labelledby="hero-title" class="mx-auto grid max-w-7xl items-center gap-10 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-2 lg:gap-16 lg:py-24">
+        <div class="max-w-2xl">
+          <p class="mb-5 text-xs font-medium tracking-[0.3em] text-deepred">旅の記録</p>
+          <h1 id="hero-title" class="notranslate font-serif text-4xl font-medium leading-tight tracking-wide sm:text-5xl lg:text-6xl" translate="no">
+            訪れてよかった、日本の余韻。
+          </h1>
+          <p id="hero-tagline" class="mt-5 font-serif text-lg leading-relaxed text-indigoiron sm:text-xl">
+            歩いて、味わって、心に残る日本の旅先へ。
+          </p>
+          <p id="hero-lead" class="mt-6 max-w-xl text-sm leading-8 text-ink/80 sm:text-base">
+            名所を急いで巡るだけでは出会えない景色があります。日本の旅人が実際に歩き、土地の味や人の気配にふれ、「また来たい」と感じた三つの場所を選びました。旅のあとにも心に残る、その理由をたどります。
+          </p>
+          <a href="#spot-index" class="mt-8 inline-flex min-h-12 items-center justify-center rounded-full bg-indigoiron px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-deepred">
+            旅先を見つける
+          </a>
+        </div>
+        <figure class="overflow-hidden rounded-sm bg-indigoiron/10">
+          <img
+            id="main-visual-image"
+            class="aspect-[4/3] w-full object-cover lg:aspect-[5/4]"
+            src="https://placehold.co/1600x900/2B3A42/FAF8F5?text=Main+Visual"
+            alt="瀬戸内の島々と穏やかな海をイメージした旅のメインビジュアル"
+            width="1600"
+            height="900"
+            fetchpriority="high"
+          >
+        </figure>
+      </section>
+
+      <section id="spot-index" aria-labelledby="spot-index-title" class="border-y border-ink/10 bg-white/50">
+        <div class="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20">
+          <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p class="mb-3 text-xs font-medium tracking-[0.25em] text-deepred">旅先を選ぶ</p>
+              <h2 id="spot-index-title" class="font-serif text-2xl font-medium sm:text-3xl">心に残る、三つの旅先</h2>
+            </div>
+            <p class="max-w-md text-sm leading-7 text-ink/70">町を歩き、土地の味に出会う。訪れてよかったと思える理由を、各地の物語から見つけてください。</p>
+          </div>
+          <div id="spot-index-cards" class="grid gap-4 md:grid-cols-3">
+            <a href="#spot-onomichi" data-spot-link="onomichi" class="group flex min-h-36 flex-col justify-between rounded-sm border border-ink/10 bg-paper p-6 transition hover:border-deepred/50 hover:bg-white">
+              <span class="text-xs tracking-widest text-ink/60">広島県</span>
+              <span class="font-serif text-2xl group-hover:text-deepred">尾道</span>
+              <span class="text-sm text-ink/70">坂道の先に、海と暮らしの静けさが待っている。</span>
+            </a>
+            <a href="#spot-kanazawa" data-spot-link="kanazawa" class="group flex min-h-36 flex-col justify-between rounded-sm border border-ink/10 bg-paper p-6 transition hover:border-deepred/50 hover:bg-white">
+              <span class="text-xs tracking-widest text-ink/60">石川県</span>
+              <span class="font-serif text-2xl group-hover:text-deepred">金沢</span>
+              <span class="text-sm text-ink/70">受け継がれた美意識と、旬の味が町歩きに寄り添う。</span>
+            </a>
+            <a href="#spot-naoshima" data-spot-link="naoshima" class="group flex min-h-36 flex-col justify-between rounded-sm border border-ink/10 bg-paper p-6 transition hover:border-deepred/50 hover:bg-white">
+              <span class="text-xs tracking-widest text-ink/60">香川県</span>
+              <span class="font-serif text-2xl group-hover:text-deepred">直島</span>
+              <span class="text-sm text-ink/70">作品と島の暮らしが、瀬戸内の光の中で響き合う。</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section aria-label="観光地の特集記事" class="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20">
+        <div id="spots-container" class="space-y-16 sm:space-y-24" aria-live="polite">
+          <p class="py-12 text-center text-sm text-ink/60">旅先の記事を読み込んでいます。</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bg-indigoiron px-5 py-10 text-paper sm:px-8">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-start justify-between gap-6">
+        <a id="site-title-footer" href="#top" class="notranslate font-serif text-lg tracking-wide" translate="no">訪れてよかった、日本の余韻。</a>
+        <p id="footer-note" class="max-w-2xl text-sm leading-7 text-paper/75">
+          掲載画像は placehold のプレースホルダーを使用しています。旅先の情報は訪問前に各施設・交通機関の公式案内をご確認ください。© 2026 訪れてよかった、日本の余韻。
+        </p>
+      </div>
+    </footer>
+
+    <a
+      href="#top"
+      id="back-to-top"
+      aria-label="ページの先頭へ戻る"
+      class="fixed bottom-5 right-5 z-20 inline-flex min-h-12 min-w-12 items-center justify-center rounded-full bg-deepred px-4 text-sm font-medium text-white shadow-lg transition hover:bg-indigoiron focus:outline-none focus:ring-2 focus:ring-deepred focus:ring-offset-2"
+    >
+      トップへ
+    </a>
+
+    <script>
+      window.googleTranslateElementInit = function () {
+        new google.translate.TranslateElement(
+          {
+            pageLanguage: "ja",
+            includedLanguages: "ja,fr,tr",
+            autoDisplay: false
+          },
+          "google_translate_element"
+        );
+      };
+    </script>
+    <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" defer></script>
+  </body>
+</html>
