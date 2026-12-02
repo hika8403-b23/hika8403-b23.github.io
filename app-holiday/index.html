@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f2">
+  <meta name="description" content="エリアや気分、天気に合わせて休日のお出かけ先を提案します。">
+  <title>YORIMICHI — 休日のお出かけ提案</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: "#183c34",
+            leaf: "#527a65",
+            lime: "#d8ed9c",
+            paper: "#f6f7f2",
+            ink: "#20332e",
+            muted: "#728078"
+          },
+          fontFamily: {
+            sans: ["DM Sans", "Hiragino Kaku Gothic ProN", "Meiryo", "sans-serif"],
+            display: ["Noto Serif JP", "Yu Mincho", "serif"]
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Serif+JP:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: #f6f7f2; color: #20332e; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .mood-button, .companion-button, .date-button { transition: .18s ease; }
+    .choice-button[aria-pressed="true"] { border-color: #183c34; background: #183c34; color: #fff; box-shadow: 0 5px 14px #183c3420; }
+    .choice-button[aria-pressed="true"] .choice-icon { background: #ffffff20; }
+    .soft-grid { background-image: radial-gradient(#183c3410 1px, transparent 1px); background-size: 19px 19px; }
+    .spot-card { transition: transform .2s ease, box-shadow .2s ease; }
+    .spot-card:hover { transform: translateY(-4px); box-shadow: 0 16px 35px #183c3417; }
+    .line-clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+    .loader { width: 18px; height: 18px; border: 2px solid #ffffff65; border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body class="font-sans antialiased">
+  <div class="min-h-screen">
+    <header class="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
+      <a href="#" class="flex items-center gap-3 text-forest no-underline" aria-label="YORIMICHI ホーム">
+        <span class="grid h-10 w-10 place-items-center rounded-full bg-forest text-lime" aria-hidden="true">
+          <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19c4-1 6-4 7-8 1 4 3 7 7 8M12 11c-2-2-2-5 0-7 2 2 2 5 0 7ZM5 19h14"/></svg>
+        </span>
+        <span><strong class="block text-lg font-bold tracking-[.13em]">YORIMICHI</strong><small class="block text-[10px] tracking-[.19em] text-muted">YOUR DAY, YOUR WAY</small></span>
+      </a>
+      <button id="favoritesToggle" type="button" class="inline-flex items-center gap-2 rounded-full border border-forest/15 bg-white px-4 py-2.5 text-sm font-semibold text-forest transition hover:border-forest/40" aria-pressed="false">
+        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m12 20-1.4-1.3C5.6 14.2 2.5 11.4 2.5 8a4.8 4.8 0 0 1 8.3-3.3L12 6l1.2-1.3A4.8 4.8 0 0 1 21.5 8c0 3.4-3.1 6.2-8.1 10.7L12 20Z"/></svg>
+        <span>行きたいリスト</span><span id="favoriteCount" class="grid h-5 min-w-5 place-items-center rounded-full bg-paper px-1 text-[11px]">0</span>
+      </button>
+    </header>
+
+    <main class="mx-auto max-w-7xl px-5 pb-20 sm:px-8">
+      <section class="soft-grid relative isolate overflow-hidden rounded-[2rem] bg-forest px-6 py-10 text-white sm:px-10 sm:py-14 lg:px-14">
+        <div class="absolute -right-14 -top-20 -z-10 h-72 w-72 rounded-full bg-leaf/50 blur-3xl" aria-hidden="true"></div>
+        <div class="absolute -bottom-36 right-1/4 -z-10 h-72 w-72 rounded-full bg-lime/10 blur-3xl" aria-hidden="true"></div>
+        <div class="max-w-3xl">
+          <p class="mb-4 text-xs font-bold tracking-[.24em] text-lime">A LITTLE ADVENTURE AWAITS</p>
+          <h1 class="font-display text-3xl font-semibold leading-relaxed tracking-wide sm:text-5xl sm:leading-relaxed">次の休日、<br class="sm:hidden">どこへ寄り道しよう。</h1>
+          <p class="mt-4 max-w-xl text-sm leading-7 text-white/75 sm:text-base">その日の気分と天気にぴったりな場所を見つけよう。まだ知らない街の魅力に、会いに行こう。</p>
+        </div>
+        <div class="mt-9 grid gap-6 rounded-2xl bg-white p-5 text-ink shadow-xl shadow-black/10 sm:p-7 lg:grid-cols-[1fr_1.2fr]">
+          <div>
+            <label for="areaInput" class="mb-2 block text-xs font-bold tracking-wide text-forest">どのあたりへ？</label>
+            <div class="flex h-12 items-center gap-3 rounded-xl border border-forest/15 bg-paper px-4 focus-within:border-leaf focus-within:ring-2 focus-within:ring-leaf/15">
+              <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-leaf" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+              <input id="areaInput" class="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted/70" type="text" value="東京駅" placeholder="駅名・市区町村" autocomplete="off">
+              <span class="hidden text-[10px] text-muted sm:inline">駅名・エリア</span>
+            </div>
+            <p class="mt-2 text-[11px] leading-5 text-muted">入力した場所を中心に、近くのお出かけ先を探します。</p>
+          </div>
+          <div>
+            <p class="mb-2 text-xs font-bold tracking-wide text-forest">どんな気分？</p>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" class="choice-button mood-button flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border border-forest/15 bg-white text-xs font-semibold text-ink hover:border-leaf/60" data-mood="history" aria-pressed="true">
+                <span class="choice-icon grid h-8 w-8 place-items-center rounded-full bg-paper text-lg" aria-hidden="true">🏯</span>歴史・お城
+              </button>
+              <button type="button" class="choice-button mood-button flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border border-forest/15 bg-white text-xs font-semibold text-ink hover:border-leaf/60" data-mood="nature" aria-pressed="false">
+                <span class="choice-icon grid h-8 w-8 place-items-center rounded-full bg-paper text-lg" aria-hidden="true">🌿</span>自然
+              </button>
+              <button type="button" class="choice-button mood-button flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border border-forest/15 bg-white text-xs font-semibold text-ink hover:border-leaf/60" data-mood="culture" aria-pressed="false">
+                <span class="choice-icon grid h-8 w-8 place-items-center rounded-full bg-paper text-lg" aria-hidden="true">🎨</span>文化施設
+              </button>
+            </div>
+          </div>
+          <div class="grid gap-5 sm:grid-cols-2 lg:col-span-2">
+            <fieldset>
+              <legend class="mb-2 text-xs font-bold tracking-wide text-forest">誰と行く？</legend>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" class="choice-button companion-button rounded-full border border-forest/15 bg-white px-4 py-2 text-xs font-semibold text-ink hover:border-leaf/60" data-companion="solo" aria-pressed="true">ひとり</button>
+                <button type="button" class="choice-button companion-button rounded-full border border-forest/15 bg-white px-4 py-2 text-xs font-semibold text-ink hover:border-leaf/60" data-companion="pair" aria-pressed="false">友人・恋人</button>
+                <button type="button" class="choice-button companion-button rounded-full border border-forest/15 bg-white px-4 py-2 text-xs font-semibold text-ink hover:border-leaf/60" data-companion="family" aria-pressed="false">家族</button>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend class="mb-2 text-xs font-bold tracking-wide text-forest">いつ出かける？</legend>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" class="choice-button date-button rounded-full border border-forest/15 bg-white px-4 py-2 text-xs font-semibold text-ink hover:border-leaf/60" data-date="today" aria-pressed="true">今日</button>
+                <button type="button" class="choice-button date-button rounded-full border border-forest/15 bg-white px-4 py-2 text-xs font-semibold text-ink hover:border-leaf/60" data-date="weekend" aria-pressed="false">今週末</button>
+              </div>
+            </fieldset>
+          </div>
+          <button id="searchButton" type="button" class="flex h-12 items-center justify-center gap-2 rounded-xl bg-lime px-6 text-sm font-bold text-forest transition hover:bg-[#e4f5b5] focus:outline-none focus:ring-4 focus:ring-lime/30 lg:col-span-2">
+            <svg id="searchIcon" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+            <span id="searchButtonText">お出かけ先を探す</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="mt-11 sm:mt-14" aria-live="polite">
+        <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p class="mb-1 text-[10px] font-bold tracking-[.22em] text-leaf">YOUR DAY, CURATED</p>
+            <h2 id="resultsHeading" class="font-display text-2xl font-semibold text-forest sm:text-3xl">今日のおすすめ</h2>
+          </div>
+          <p id="resultsMeta" class="text-xs text-muted"></p>
+        </div>
+
+        <div id="weatherPanel" class="mb-5 hidden rounded-2xl border border-forest/10 bg-white px-5 py-4 sm:flex sm:items-center sm:justify-between">
+          <div class="flex items-center gap-3">
+            <span id="weatherIcon" class="text-3xl" aria-hidden="true">☀️</span>
+            <div><p id="weatherLabel" class="text-sm font-bold text-forest">天気</p><p id="weatherDescription" class="mt-1 text-xs text-muted"></p></div>
+          </div>
+          <p id="weatherReason" class="mt-3 text-xs leading-5 text-leaf sm:mt-0 sm:max-w-md sm:text-right"></p>
+        </div>
+
+        <div id="statusMessage" class="mb-5 hidden rounded-xl border px-4 py-3 text-sm" role="status"></div>
+        <div id="spotGrid" class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <article class="col-span-full grid min-h-64 place-items-center rounded-2xl border border-dashed border-forest/20 bg-white/70 px-6 text-center">
+            <div><span class="mb-3 inline-grid h-14 w-14 place-items-center rounded-full bg-lime/45 text-2xl" aria-hidden="true">🧭</span><h3 class="font-display text-lg font-semibold">気になるエリアを探してみよう</h3><p class="mt-2 text-sm text-muted">気分や同行者を選んで「お出かけ先を探す」を押してください。</p></div>
+          </article>
+        </div>
+      </section>
+
+      <footer class="mt-16 border-t border-forest/10 pt-5 text-center text-[11px] leading-6 text-muted">
+        <p>天気：<a class="underline underline-offset-2 hover:text-forest" href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> ・ 場所・スポット：<a class="underline underline-offset-2 hover:text-forest" href="https://www.openstreetmap.org/" target="_blank" rel="noreferrer">OpenStreetMap / Nominatim / Overpass API</a> ・ 解説：<a class="underline underline-offset-2 hover:text-forest" href="https://ja.wikipedia.org/" target="_blank" rel="noreferrer">Wikipedia</a></p>
+        <p class="mt-1">スポット情報や天気は目安です。営業時間・開館日などはお出かけ前に各施設の公式情報をご確認ください。</p>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    "use strict";
+
+    const FAVORITES_KEY = "yorimichi-favorites-v1";
+    const MOODS = {
+      history: { label: "歴史・お城", icon: "🏯", query: 'nwr(around:RADIUS,LAT,LON)["historic"~"castle|monument|archaeological_site|memorial|ruins"];' },
+      nature: { label: "自然", icon: "🌿", query: 'nwr(around:RADIUS,LAT,LON)["leisure"~"park|nature_reserve|garden"];nwr(around:RADIUS,LAT,LON)["natural"~"water|wood|peak|beach"];' },
+      culture: { label: "文化施設", icon: "🎨", query: 'nwr(around:RADIUS,LAT,LON)["tourism"~"museum|gallery|attraction"];nwr(around:RADIUS,LAT,LON)["amenity"~"arts_centre|theatre"];' }
+    };
+    const state = {
+      mood: "history",
+      companion: "solo",
+      date: "today",
+      favorites: loadFavorites(),
+      onlyFavorites: false,
+      searchId: 0
+    };
+    const $ = (selector) => document.querySelector(selector);
+
+    function loadFavorites() {
+      try {
+        const value = JSON.parse(localStorage.getItem(FAVORITES_KEY) || "[]");
+        return Array.isArray(value) ? value : [];
+      } catch (error) {
+        console.error("お気に入りを読み込めませんでした。", error);
+        return [];
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+
+    function setStatus(message, type) {
+      const element = $("#statusMessage");
+      element.textContent = message;
+      element.className = "mb-5 rounded-xl border px-4 py-3 text-sm";
+      if (!message) {
+        element.classList.add("hidden");
+        return;
+      }
+      const classes = type === "error"
+        ? ["border-red-200", "bg-red-50", "text-red-800"]
+        : ["border-forest/10", "bg-white", "text-muted"];
+      element.classList.add(...classes);
+    }
+
+    function setPressed(buttons, selected) {
+      buttons.forEach(button => button.setAttribute("aria-pressed", String(button === selected)));
+    }
+
+    function updateFavoriteCount() {
+      $("#favoriteCount").textContent = state.favorites.length;
+    }
+
+    function getTargetDate() {
+      const date = new Date();
+      if (state.date === "weekend") {
+        const daysUntilSaturday = (6 - date.getDay() + 7) % 7;
+        date.setDate(date.getDate() + daysUntilSaturday);
+      }
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${date.getFullYear()}-${month}-${day}`;
+    }
+
+    async function fetchJson(url, options) {
+      const response = await fetch(url, { ...options, signal: AbortSignal.timeout(18000) });
+      if (!response.ok) throw new Error(`APIからエラー応答がありました（${response.status}）。`);
+      return response.json();
+    }
+
+    async function geocodeArea(area) {
+      const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(area)}&count=1&language=ja&format=json`;
+      try {
+        const data = await fetchJson(url);
+        const place = data.results && data.results[0];
+        if (place) return place;
+      } catch (error) {
+        console.warn("Open-Meteoの地名検索で場所を特定できませんでした。", error);
+      }
+
+      const fallbackUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=ja&q=${encodeURIComponent(area)}`;
+      const results = await fetchJson(fallbackUrl);
+      const match = results[0];
+      if (!match) throw new Error(`「${area}」の場所が見つかりませんでした。駅名や市区町村名を変えてお試しください。`);
+      return {
+        name: match.display_name.split(",")[0] || area,
+        latitude: Number(match.lat),
+        longitude: Number(match.lon)
+      };
+    }
+
+    async function fetchWeather(place, targetDate) {
+      const params = new URLSearchParams({
+        latitude: place.latitude,
+        longitude: place.longitude,
+        daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+        timezone: "auto",
+        forecast_days: "7"
+      });
+      const data = await fetchJson(`https://api.open-meteo.com/v1/forecast?${params}`);
+      const index = data.daily.time.indexOf(targetDate);
+      if (index < 0) throw new Error("選択した日の天気予報を取得できませんでした。");
+      return {
+        code: data.daily.weather_code[index],
+        max: data.daily.temperature_2m_max[index],
+        min: data.daily.temperature_2m_min[index],
+        rain: data.daily.precipitation_probability_max[index] ?? 0,
+        date: targetDate
+      };
+    }
+
+    function buildOverpassQuery(place, mood) {
+      const radius = 8000;
+      const body = MOODS[mood].query
+        .replaceAll("RADIUS", radius)
+        .replaceAll("LAT", place.latitude)
+        .replaceAll("LON", place.longitude);
+      return `[out:json][timeout:20];(${body});out center tags 40;`;
+    }
+
+    async function fetchSpots(place, mood) {
+      const query = buildOverpassQuery(place, mood);
+      const data = await fetchJson("https://overpass-api.de/api/interpreter", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+        body: `data=${encodeURIComponent(query)}`
+      });
+      return (data.elements || []).map(element => {
+        const tags = element.tags || {};
+        const lat = element.lat ?? element.center?.lat;
+        const lon = element.lon ?? element.center?.lon;
+        return {
+          id: `${element.type}/${element.id}`,
+          name: tags.name || tags["name:ja"] || "",
+          lat,
+          lon,
+          tags,
+          distance: distanceKm(place.latitude, place.longitude, lat, lon)
+        };
+      }).filter(spot => spot.name && Number.isFinite(spot.lat) && Number.isFinite(spot.lon));
+    }
+
+    function distanceKm(lat1, lon1, lat2, lon2) {
+      const radians = value => value * Math.PI / 180;
+      const dLat = radians(lat2 - lat1);
+      const dLon = radians(lon2 - lon1);
+      const value = Math.sin(dLat / 2) ** 2 + Math.cos(radians(lat1)) * Math.cos(radians(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 6371 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
+    }
+
+    function weatherInfo(code) {
+      if (code === 0) return { icon: "☀️", label: "晴れ", indoor: false };
+      if ([1, 2].includes(code)) return { icon: "🌤️", label: "晴れ時々くもり", indoor: false };
+      if (code === 3) return { icon: "☁️", label: "くもり", indoor: false };
+      if ([45, 48].includes(code)) return { icon: "🌫️", label: "霧", indoor: true };
+      if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return { icon: "🌧️", label: "雨", indoor: true };
+      if ([71, 73, 75, 77, 85, 86].includes(code)) return { icon: "❄️", label: "雪", indoor: true };
+      if ([95, 96, 99].includes(code)) return { icon: "⛈️", label: "雷雨", indoor: true };
+      return { icon: "🌤️", label: "天気情報", indoor: false };
+    }
+
+    function rankSpots(spots, weather, mood) {
+      const weatherSummary = weatherInfo(weather.code);
+      const outdoorMood = mood === "nature";
+      return spots.map(spot => {
+        const indoor = Boolean(spot.tags.tourism === "museum" || spot.tags.tourism === "gallery" || spot.tags.amenity === "arts_centre" || spot.tags.amenity === "theatre");
+        let score = 100 - Math.min(spot.distance, 15) * 2;
+        if (weatherSummary.indoor && indoor) score += 35;
+        if (weatherSummary.indoor && !indoor && outdoorMood) score -= 20;
+        if (weather.rain >= 60 && indoor) score += 18;
+        if (state.companion === "family" && (spot.tags.leisure === "park" || spot.tags.tourism === "attraction")) score += 8;
+        if (state.companion === "pair" && (spot.tags.tourism === "museum" || spot.tags.leisure === "garden")) score += 5;
+        return { ...spot, indoor, score };
+      }).sort((a, b) => b.score - a.score).slice(0, 9);
+    }
+
+    async function fetchWikipedia(spot) {
+      const params = new URLSearchParams({
+        action: "query",
+        generator: "search",
+        gsrsearch: spot.name,
+        gsrnamespace: "0",
+        gsrlimit: "1",
+        prop: "extracts|pageimages|info",
+        exintro: "1",
+        explaintext: "1",
+        exsentences: "3",
+        piprop: "thumbnail",
+        pithumbsize: "700",
+        inprop: "url",
+        format: "json",
+        origin: "*"
+      });
+      const data = await fetchJson(`https://ja.wikipedia.org/w/api.php?${params}`);
+      const page = Object.values(data.query?.pages || {})[0];
+      if (!page) return null;
+      return { description: page.extract || "", image: page.thumbnail?.source || "", url: page.fullurl || `https://ja.wikipedia.org/wiki/${encodeURIComponent(page.title)}` };
+    }
+
+    async function fetchWikipediaNearby(place, mood) {
+      const nearbyParams = new URLSearchParams({
+        action: "query",
+        list: "geosearch",
+        gscoord: `${place.latitude}|${place.longitude}`,
+        gsradius: "8000",
+        gslimit: "50",
+        format: "json",
+        origin: "*"
+      });
+      const nearbyData = await fetchJson(`https://ja.wikipedia.org/w/api.php?${nearbyParams}`);
+      const nearby = nearbyData.query?.geosearch || [];
+      if (!nearby.length) return [];
+
+      const detailParams = new URLSearchParams({
+        action: "query",
+        titles: nearby.map(item => item.title).join("|"),
+        prop: "categories|extracts|pageimages|info",
+        cllimit: "10",
+        clshow: "!hidden",
+        exintro: "1",
+        explaintext: "1",
+        exsentences: "3",
+        piprop: "thumbnail",
+        pithumbsize: "700",
+        inprop: "url",
+        format: "json",
+        origin: "*"
+      });
+      const detailData = await fetchJson(`https://ja.wikipedia.org/w/api.php?${detailParams}`);
+      const pages = Object.values(detailData.query?.pages || {});
+      const pageByTitle = new Map(pages.map(page => [page.title, page]));
+      const terms = {
+        history: ["城", "寺院", "神社", "史跡", "歴史", "遺跡", "古墳", "文化財", "記念館", "博物館", "美術館", "庭園"],
+        nature: ["公園", "庭園", "自然", "山", "湖", "川", "海岸", "植物園", "緑地", "渓谷", "動物園", "森林", "島"],
+        culture: ["博物館", "美術館", "文化", "劇場", "音楽ホール", "記念館", "資料館", "科学館", "図書館", "芸術"]
+      }[mood];
+
+      return nearby.map(item => {
+        const page = pageByTitle.get(item.title);
+        if (!page) return null;
+        const categories = (page.categories || []).map(category => category.title.replace(/^Category:/, ""));
+        const searchable = `${item.title} ${categories.join(" ")}`;
+        if (!terms.some(term => searchable.includes(term))) return null;
+        const culture = mood === "culture";
+        const indoor = culture || categories.some(category => ["博物館", "美術館", "資料館", "記念館", "劇場", "科学館"].some(term => category.includes(term)));
+        return {
+          id: `wikipedia/${page.pageid}`,
+          name: item.title,
+          lat: item.lat,
+          lon: item.lon,
+          distance: item.dist / 1000,
+          tags: { tourism: culture ? "museum" : "", historic: mood === "history" ? "yes" : "" },
+          indoor,
+          score: 100 - Math.min(item.dist / 1000, 15) * 2,
+          wiki: {
+            description: page.extract || "",
+            image: page.thumbnail?.source || "",
+            url: page.fullurl || `https://ja.wikipedia.org/wiki/${encodeURIComponent(page.title)}`
+          }
+        };
+      }).filter(Boolean).slice(0, 9);
+    }
+
+    function reasonFor(spot, weather, mood) {
+      const parts = [];
+      if (weather.rain >= 50 && spot.indoor) parts.push("雨予報なので屋内を優先");
+      else if (weatherInfo(weather.code).indoor && spot.indoor) parts.push(`${weatherInfo(weather.code).label}でも楽しみやすい`);
+      if (spot.distance < 3) parts.push("近場で気軽に行ける");
+      if (mood === "nature" && !weatherInfo(weather.code).indoor) parts.push("自然の中でリフレッシュ");
+      if (mood === "history") parts.push("歴史や文化にふれられる");
+      if (mood === "culture") parts.push("屋内でゆっくり過ごせる");
+      if (state.companion === "family" && spot.tags.leisure === "park") parts.push("家族で過ごしやすい");
+      if (state.companion === "pair" && spot.tags.tourism === "museum") parts.push("一緒に見て回りやすい");
+      return parts.slice(0, 2).join(" ・ ") || "気分に合うスポット";
+    }
+
+    function renderSpots(spots, weather, place, source) {
+      const grid = $("#spotGrid");
+      const visibleSpots = state.onlyFavorites ? spots.filter(spot => state.favorites.some(favorite => favorite.id === spot.id)) : spots;
+      $("#resultsMeta").textContent = state.onlyFavorites ? `${visibleSpots.length}件を表示` : `${visibleSpots.length}件 ・ ${place.name || $("#areaInput").value.trim()} 周辺${source ? ` ・ ${source}` : ""}`;
+      if (!visibleSpots.length) {
+        const message = state.onlyFavorites ? "この検索結果に行きたいリストのスポットはありません。" : "このエリアでは候補が見つかりませんでした。別のエリアや気分でお試しください。";
+        grid.innerHTML = `<article class="col-span-full grid min-h-64 place-items-center rounded-2xl border border-dashed border-forest/20 bg-white/70 px-6 text-center"><div><span class="mb-3 inline-grid h-14 w-14 place-items-center rounded-full bg-lime/45 text-2xl" aria-hidden="true">🌱</span><h3 class="font-display text-lg font-semibold">${escapeHtml(message)}</h3><p class="mt-2 text-sm text-muted">エリアを広げるか、別の気分を選んで再検索してみてください。</p></div></article>`;
+        return;
+      }
+      grid.innerHTML = visibleSpots.map(spot => {
+        const favorite = state.favorites.some(item => item.id === spot.id);
+        const wiki = spot.wiki;
+        const summary = wiki?.description || `${MOODS[state.mood].label}を楽しめるスポット。詳細情報や開館状況は公式サイトなどでご確認ください。`;
+        const visual = wiki?.image
+          ? `<img class="h-full w-full object-cover" src="${escapeHtml(wiki.image)}" alt="${escapeHtml(spot.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`
+          : "";
+        const mapUrl = `https://www.openstreetmap.org/?mlat=${spot.lat}&mlon=${spot.lon}#map=16/${spot.lat}/${spot.lon}`;
+        return `<article class="spot-card overflow-hidden rounded-2xl border border-forest/10 bg-white">
+          <div class="relative h-48 overflow-hidden bg-gradient-to-br from-[#dce9d5] via-[#d7e5df] to-[#f0e9ce]">
+            ${visual}
+            <span class="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1.5 text-[10px] font-bold text-forest shadow-sm">${escapeHtml(MOODS[state.mood].label)}</span>
+            <button type="button" class="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-white/90 text-lg shadow-sm transition hover:scale-105" data-favorite-id="${escapeHtml(spot.id)}" aria-label="${favorite ? "行きたいリストから削除" : "行きたいリストに追加"}" aria-pressed="${favorite}">
+              <span aria-hidden="true">${favorite ? "♥" : "♡"}</span>
+            </button>
+            <span class="absolute bottom-4 left-4 rounded-full bg-forest/85 px-3 py-1.5 text-[10px] font-semibold text-white">${spot.distance.toFixed(1)} km</span>
+          </div>
+          <div class="p-5">
+            <h3 class="font-display text-lg font-semibold leading-snug text-forest">${escapeHtml(spot.name)}</h3>
+            <p class="mt-2 min-h-[3.75rem] text-xs leading-5 text-muted line-clamp-3">${escapeHtml(summary)}</p>
+            <p class="mt-3 rounded-lg bg-paper px-3 py-2 text-[11px] leading-5 text-leaf"><span class="font-bold">おすすめ理由</span>　${escapeHtml(reasonFor(spot, weather, state.mood))}</p>
+            <div class="mt-4 flex items-center justify-between gap-3">
+              <span class="text-[10px] text-muted">${weather.max}° / ${weather.min}°・降水${weather.rain}%</span>
+              <a class="inline-flex items-center gap-1 text-xs font-bold text-forest underline decoration-forest/30 underline-offset-4 hover:decoration-forest" href="${mapUrl}" target="_blank" rel="noreferrer">地図を見る <span aria-hidden="true">↗</span></a>
+            </div>
+            ${wiki?.url ? `<a class="mt-3 inline-block text-[10px] text-muted underline underline-offset-2 hover:text-forest" href="${escapeHtml(wiki.url)}" target="_blank" rel="noreferrer">Wikipediaで詳しく見る</a>` : ""}
+          </div>
+        </article>`;
+      }).join("");
+    }
+
+    function updateWeather(weather) {
+      const info = weatherInfo(weather.code);
+      $("#weatherPanel").classList.remove("hidden");
+      $("#weatherPanel").classList.add("block");
+      $("#weatherIcon").textContent = info.icon;
+      $("#weatherLabel").textContent = `${info.label}　${weather.max}° / ${weather.min}°`;
+      $("#weatherDescription").textContent = `${weather.date} ・ 降水確率 ${weather.rain}%`;
+      $("#weatherReason").textContent = weather.rain >= 50 || info.indoor
+        ? "雨や荒天に備え、屋内で過ごせるスポットを上位に表示します。"
+        : "天気が安定しているため、外で楽しめるスポットもおすすめします。";
+    }
+
+    function setLoading(isLoading) {
+      const button = $("#searchButton");
+      button.disabled = isLoading;
+      button.classList.toggle("opacity-70", isLoading);
+      button.classList.toggle("cursor-wait", isLoading);
+      $("#searchIcon").classList.toggle("hidden", isLoading);
+      $("#searchButtonText").textContent = isLoading ? "エリアと天気を確認中..." : "お出かけ先を探す";
+      if (isLoading) {
+        $("#searchIcon").insertAdjacentHTML("afterend", '<span id="loadingSpinner" class="loader" aria-hidden="true"></span>');
+      } else {
+        $("#loadingSpinner")?.remove();
+      }
+    }
+
+    async function searchSpots() {
+      const area = $("#areaInput").value.trim();
+      if (!area) {
+        setStatus("エリア名を入力してください。", "error");
+        $("#areaInput").focus();
+        return;
+      }
+      const searchId = ++state.searchId;
+      state.onlyFavorites = false;
+      $("#favoritesToggle").setAttribute("aria-pressed", "false");
+      $("#resultsHeading").textContent = state.date === "today" ? "今日のおすすめ" : "今週末のおすすめ";
+      $("#spotGrid").innerHTML = "";
+      $("#resultsMeta").textContent = "";
+      $("#weatherPanel").classList.add("hidden");
+      setStatus("エリア・天気・スポット情報を取得しています。少しお待ちください。");
+      setLoading(true);
+      try {
+        const place = await geocodeArea(area);
+        if (searchId !== state.searchId) return;
+        const targetDate = getTargetDate();
+        const [weatherResult, spotsResult] = await Promise.allSettled([
+          fetchWeather(place, targetDate),
+          fetchSpots(place, state.mood)
+        ]);
+        if (searchId !== state.searchId) return;
+        if (weatherResult.status === "rejected") throw weatherResult.reason;
+        const weather = weatherResult.value;
+        updateWeather(weather);
+        let spots;
+        let source = "OpenStreetMap";
+        let usedFallback = false;
+        if (spotsResult.status === "fulfilled") {
+          spots = spotsResult.value;
+        } else {
+          console.warn("OpenStreetMapの検索に失敗したため、Wikipediaの近隣記事を代替候補として検索します。", spotsResult.reason);
+          spots = await fetchWikipediaNearby(place, state.mood);
+          source = "Wikipedia（代替候補）";
+          usedFallback = true;
+        }
+        if (searchId !== state.searchId) return;
+        const ranked = spots[0]?.wiki ? spots : rankSpots(spots, weather, state.mood);
+        setStatus(usedFallback ? "スポット検索サービスに接続できなかったため、Wikipediaの近隣記事を代わりに表示しています。" : "");
+        if (ranked.length) {
+          const enriched = ranked[0]?.wiki
+            ? ranked.slice(0, 6).map(spot => ({ status: "fulfilled", value: spot }))
+            : await Promise.allSettled(ranked.slice(0, 6).map(async spot => ({
+              ...spot,
+              wiki: await fetchWikipedia(spot)
+            })));
+          if (searchId !== state.searchId) return;
+          const enrichedSpots = enriched.map((result, index) => result.status === "fulfilled" ? result.value : ranked[index]);
+          renderSpots(enrichedSpots, weather, place, source);
+          if (enriched.some(result => result.status === "rejected")) {
+            console.warn("一部のWikipedia情報を取得できませんでした。");
+          }
+        } else {
+          renderSpots([], weather, place, source);
+        }
+      } catch (error) {
+        if (searchId !== state.searchId) return;
+        console.error("お出かけ先の検索に失敗しました。", error);
+        setStatus(error.message || "情報を取得できませんでした。通信環境を確認して、もう一度お試しください。", "error");
+        $("#spotGrid").innerHTML = `<article class="col-span-full grid min-h-52 place-items-center rounded-2xl border border-dashed border-red-200 bg-white px-6 text-center"><div><span class="mb-3 inline-grid h-12 w-12 place-items-center rounded-full bg-red-50 text-xl" aria-hidden="true">!</span><h3 class="font-display text-lg font-semibold">候補を読み込めませんでした</h3><p class="mt-2 text-sm text-muted">しばらく待ってから、もう一度お試しください。</p></div></article>`;
+      } finally {
+        if (searchId === state.searchId) setLoading(false);
+      }
+    }
+
+    function toggleFavorite(spotId) {
+      const existing = state.favorites.findIndex(item => item.id === spotId);
+      if (existing >= 0) {
+        state.favorites.splice(existing, 1);
+      } else {
+        const card = $(`[data-favorite-id="${CSS.escape(spotId)}"]`)?.closest("article");
+        const name = card?.querySelector("h3")?.textContent || spotId;
+        state.favorites.push({ id: spotId, name });
+      }
+      try {
+        localStorage.setItem(FAVORITES_KEY, JSON.stringify(state.favorites));
+      } catch (error) {
+        console.error("お気に入りを保存できませんでした。", error);
+        setStatus("行きたいリストを保存できませんでした。ブラウザーの保存容量や設定を確認してください。", "error");
+        state.favorites = loadFavorites();
+      }
+      updateFavoriteCount();
+      const cards = [...document.querySelectorAll("[data-favorite-id]")];
+      cards.forEach(button => {
+        const active = state.favorites.some(item => item.id === button.dataset.favoriteId);
+        button.setAttribute("aria-pressed", String(active));
+        button.setAttribute("aria-label", active ? "行きたいリストから削除" : "行きたいリストに追加");
+        button.querySelector("span").textContent = active ? "♥" : "♡";
+      });
+      if (state.onlyFavorites) {
+        state.onlyFavorites = false;
+        showFavorites();
+      }
+    }
+
+    function showFavorites() {
+      state.onlyFavorites = !state.onlyFavorites;
+      $("#favoritesToggle").setAttribute("aria-pressed", String(state.onlyFavorites));
+      $("#resultsHeading").textContent = state.onlyFavorites ? "行きたいリスト" : "今日のおすすめ";
+      $("#weatherPanel").classList.add("hidden");
+      setStatus("");
+      const favorites = state.favorites.map(favorite => ({
+        ...favorite,
+        name: favorite.name,
+        lat: null,
+        lon: null,
+        distance: 0,
+        tags: {},
+        indoor: false,
+        wiki: null
+      }));
+      if (!state.onlyFavorites) {
+        $("#resultsHeading").textContent = state.date === "today" ? "今日のおすすめ" : "今週末のおすすめ";
+        return;
+      }
+      $("#resultsMeta").textContent = `${favorites.length}件`;
+      const grid = $("#spotGrid");
+      if (!favorites.length) {
+        grid.innerHTML = `<article class="col-span-full grid min-h-64 place-items-center rounded-2xl border border-dashed border-forest/20 bg-white/70 px-6 text-center"><div><span class="mb-3 inline-grid h-14 w-14 place-items-center rounded-full bg-lime/45 text-2xl" aria-hidden="true">♡</span><h3 class="font-display text-lg font-semibold">行きたい場所を集めましょう</h3><p class="mt-2 text-sm text-muted">検索結果のハートを押すと、ここに保存されます。</p></div></article>`;
+        return;
+      }
+      grid.innerHTML = favorites.map(favorite => `<article class="spot-card overflow-hidden rounded-2xl border border-forest/10 bg-white"><div class="grid h-36 place-items-center bg-gradient-to-br from-[#dce9d5] to-[#f0e9ce] text-4xl" aria-hidden="true">📍</div><div class="p-5"><h3 class="font-display text-lg font-semibold text-forest">${escapeHtml(favorite.name)}</h3><p class="mt-2 text-xs text-muted">保存したスポット</p><button class="mt-4 text-xs font-bold text-leaf underline underline-offset-4" type="button" data-remove-favorite="${escapeHtml(favorite.id)}">リストから削除</button></div></article>`).join("");
+    }
+
+    document.querySelectorAll(".mood-button").forEach(button => button.addEventListener("click", () => {
+      state.mood = button.dataset.mood;
+      setPressed(document.querySelectorAll(".mood-button"), button);
+    }));
+    document.querySelectorAll(".companion-button").forEach(button => button.addEventListener("click", () => {
+      state.companion = button.dataset.companion;
+      setPressed(document.querySelectorAll(".companion-button"), button);
+    }));
+    document.querySelectorAll(".date-button").forEach(button => button.addEventListener("click", () => {
+      state.date = button.dataset.date;
+      setPressed(document.querySelectorAll(".date-button"), button);
+    }));
+    $("#searchButton").addEventListener("click", searchSpots);
+    $("#areaInput").addEventListener("keydown", event => {
+      if (event.key === "Enter") searchSpots();
+    });
+    $("#favoritesToggle").addEventListener("click", showFavorites);
+    $("#spotGrid").addEventListener("click", event => {
+      const favoriteButton = event.target.closest("[data-favorite-id]");
+      if (favoriteButton) toggleFavorite(favoriteButton.dataset.favoriteId);
+      const removeButton = event.target.closest("[data-remove-favorite]");
+      if (removeButton) toggleFavorite(removeButton.dataset.removeFavorite);
+    });
+
+    updateFavoriteCount();
+  </script>
+</body>
+</html>
