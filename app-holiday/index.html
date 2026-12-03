@@ -48,6 +48,40 @@
     .line-clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
     .loader { width: 18px; height: 18px; border: 2px solid #ffffff65; border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 360px) {
+      body > .min-h-screen > header { gap: .5rem; padding-inline: .75rem; }
+      .min-h-screen > header > a { flex-shrink: 0; gap: .5rem; }
+      .min-h-screen > header > a > span:last-child > strong { font-size: .875rem; letter-spacing: .08em; }
+      .min-h-screen > header > a > span:last-child > small { display: none; }
+      #favoritesToggle { flex-shrink: 0; gap: .375rem; padding-inline: .625rem; font-size: 11px; }
+      .min-h-screen > main { padding-inline: .75rem; }
+      .soft-grid { padding-inline: 1rem; }
+      .soft-grid > .mt-9 { padding: 1rem; }
+      .mode-button { grid-column: 1 / -1; padding-inline: .75rem; }
+      #moodButtons > button { min-width: 0; padding-inline: .25rem; font-size: 10px; line-height: 1.35; overflow-wrap: anywhere; }
+      #moodButtons .choice-icon { flex-shrink: 0; }
+      .companion-button, .date-button { padding-inline: .75rem; }
+      #mapSelectionStatus { min-width: 0; overflow-wrap: anywhere; }
+      #resultsMeta, #statusMessage { min-width: 0; overflow-wrap: anywhere; }
+      .spot-card { min-width: 0; }
+      .spot-card > div:last-child { padding: 1rem; }
+      .spot-card h3, .spot-card p, footer a { overflow-wrap: anywhere; }
+      #backToTopButton { right: .75rem; bottom: .75rem; padding: .625rem .75rem; }
+    }
+    @media (max-width: 280px) {
+      .min-h-screen > header { gap: .25rem; padding-inline: .5rem; }
+      .min-h-screen > header > a > span:first-child { width: 2rem; height: 2rem; }
+      .min-h-screen > header > a { gap: .25rem; }
+      .min-h-screen > header > a > span:last-child > strong { font-size: .75rem; letter-spacing: .02em; }
+      #favoritesToggle { gap: 0; padding-inline: .5rem; }
+      #favoritesToggle > span { display: none; }
+      .soft-grid > .mt-9 { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+      .soft-grid > .mt-9 > * { min-width: 0; }
+      #moodButtons { grid-template-columns: minmax(0, 1fr); }
+      #moodButtons > button { flex-direction: row; justify-content: flex-start; padding: .5rem; text-align: left; }
+      #searchButton { gap: .375rem; padding-inline: .5rem; font-size: .75rem; }
+      #searchButtonText { min-width: 0; overflow-wrap: anywhere; }
+    }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
   </style>
 </head>
@@ -60,7 +94,7 @@
         </span>
         <span><strong class="block text-lg font-bold tracking-[.13em]">YORIMICHI</strong><small class="block text-[10px] tracking-[.19em] text-muted">YOUR DAY, YOUR WAY</small></span>
       </a>
-      <button id="favoritesToggle" type="button" class="inline-flex items-center gap-2 rounded-full border border-forest/15 bg-white px-4 py-2.5 text-sm font-semibold text-forest transition hover:border-forest/40" aria-pressed="false">
+      <button id="favoritesToggle" type="button" class="inline-flex items-center gap-2 rounded-full border border-forest/15 bg-white px-4 py-2.5 text-sm font-semibold text-forest transition hover:border-forest/40" aria-label="行きたいリストを表示" aria-pressed="false">
         <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m12 20-1.4-1.3C5.6 14.2 2.5 11.4 2.5 8a4.8 4.8 0 0 1 8.3-3.3L12 6l1.2-1.3A4.8 4.8 0 0 1 21.5 8c0 3.4-3.1 6.2-8.1 10.7L12 20Z"/></svg>
         <span>行きたいリスト</span><span id="favoriteCount" class="grid h-5 min-w-5 place-items-center rounded-full bg-paper px-1 text-[11px]">0</span>
       </button>
