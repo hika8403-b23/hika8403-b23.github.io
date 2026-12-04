@@ -57,7 +57,8 @@
       .min-h-screen > main { padding-inline: .75rem; }
       .soft-grid { padding-inline: 1rem; }
       .soft-grid > .mt-9 { padding: 1rem; }
-      .mode-button { grid-column: 1 / -1; padding-inline: .75rem; }
+      .soft-grid > .mt-9 > * { min-width: 0; }
+      .mode-button { padding-inline: .5rem; font-size: 11px; }
       #moodButtons > button { min-width: 0; padding-inline: .25rem; font-size: 10px; line-height: 1.35; overflow-wrap: anywhere; }
       #moodButtons .choice-icon { flex-shrink: 0; }
       .companion-button, .date-button { padding-inline: .75rem; }
@@ -76,7 +77,7 @@
       #favoritesToggle { gap: 0; padding-inline: .5rem; }
       #favoritesToggle > span { display: none; }
       .soft-grid > .mt-9 { grid-template-columns: minmax(0, 1fr); min-width: 0; }
-      .soft-grid > .mt-9 > * { min-width: 0; }
+      .mode-button { grid-column: 1 / -1; }
       #moodButtons { grid-template-columns: minmax(0, 1fr); }
       #moodButtons > button { flex-direction: row; justify-content: flex-start; padding: .5rem; text-align: left; }
       #searchButton { gap: .375rem; padding-inline: .5rem; font-size: .75rem; }
@@ -109,7 +110,7 @@
           <h1 class="font-display text-3xl font-semibold leading-relaxed tracking-wide sm:text-5xl sm:leading-relaxed">次の休日、<br class="sm:hidden">どこへ寄り道しよう。</h1>
           <p class="mt-4 max-w-xl text-sm leading-7 text-white/75 sm:text-base">その日の気分と天気にぴったりな場所を見つけよう。まだ知らない街の魅力に、会いに行こう。</p>
         </div>
-        <div class="mt-9 grid gap-6 rounded-2xl bg-white p-5 text-ink shadow-xl shadow-black/10 sm:p-7 lg:grid-cols-[1fr_1.2fr]">
+        <div class="mt-9 grid min-w-0 gap-6 rounded-2xl bg-white p-5 text-ink shadow-xl shadow-black/10 sm:p-7 lg:grid-cols-[1fr_1.2fr]">
           <div class="lg:col-span-2" role="group" aria-label="提案モード">
             <div class="grid grid-cols-2 gap-2 rounded-xl bg-paper p-1.5">
               <button type="button" class="choice-button mode-button rounded-lg px-4 py-3 text-xs font-bold text-ink transition" data-mode="sightseeing" aria-pressed="true">🧭 観光・レジャー</button>
@@ -136,7 +137,7 @@
           </div>
           <div>
             <p id="moodPrompt" class="mb-2 text-xs font-bold tracking-wide text-forest">どんな気分？</p>
-            <div id="moodButtons" class="grid grid-cols-3 gap-2" aria-labelledby="moodPrompt"></div>
+            <div id="moodButtons" class="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-labelledby="moodPrompt"></div>
           </div>
           <div class="grid gap-5 sm:grid-cols-2 lg:col-span-2">
             <fieldset>
