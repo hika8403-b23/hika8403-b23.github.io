@@ -178,7 +178,8 @@ img {
 .works-list {
   display: flex;
   flex-wrap: wrap;
-  margin-bottom: -40px;
+  /* margin-bottom: -40px; */
+  margin-bottom: 20px;
 }
 
 .works-item {
