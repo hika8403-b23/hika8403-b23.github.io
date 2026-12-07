@@ -43,6 +43,7 @@
     .choice-button[aria-pressed="true"] .choice-icon { background: #ffffff20; }
     .soft-grid { background-image: radial-gradient(#183c3410 1px, transparent 1px); background-size: 19px 19px; }
     .soft-grid * { max-width: 90%; }
+    .soft-grid > div.absolute, .soft-grid > div.max-w-3xl { max-width: 100%; }
     .spot-card { transition: transform .2s ease, box-shadow .2s ease; }
     .spot-card:hover { transform: translateY(-4px); box-shadow: 0 16px 35px #183c3417; }
     #backToTopButton[hidden] { display: none; }
@@ -106,7 +107,7 @@
       <section class="soft-grid relative isolate overflow-hidden rounded-[2rem] bg-forest px-6 py-10 text-white sm:px-10 sm:py-14 lg:px-14">
         <div class="absolute -right-14 -top-20 -z-10 h-72 w-72 rounded-full bg-leaf/50 blur-3xl" aria-hidden="true"></div>
         <div class="absolute -bottom-36 right-1/4 -z-10 h-72 w-72 rounded-full bg-lime/10 blur-3xl" aria-hidden="true"></div>
-        <div class="max-w-3xl">
+        <div class="mx-auto max-w-3xl">
           <p class="mb-4 text-xs font-bold tracking-[.24em] text-lime">A LITTLE ADVENTURE AWAITS</p>
           <h1 class="font-display text-3xl font-semibold leading-relaxed tracking-wide sm:text-5xl sm:leading-relaxed">次の休日、<br class="sm:hidden">どこへ寄り道しよう。</h1>
           <p class="mt-4 max-w-xl text-sm leading-7 text-white/75 sm:text-base">その日の気分と天気にぴったりな場所を見つけよう。まだ知らない街の魅力に、会いに行こう。</p>
